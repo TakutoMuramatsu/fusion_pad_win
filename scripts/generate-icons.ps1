@@ -52,17 +52,32 @@ function New-FusionPadBitmap {
     if($Monochrome){
         $white = [System.Drawing.Color]::White
         $outlineWidth = [Math]::Max(14.0, 1.25 / $scale)
-        $touchpad = New-RoundedRectanglePath 48 70 160 137 27
+        $touchpad = New-RoundedRectanglePath 42 36 172 184 36
         $outlinePen = [System.Drawing.Pen]::new($white, [float] $outlineWidth)
         $outlinePen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
         $graphics.DrawPath($outlinePen, $touchpad)
 
-        $dotRadius = [Math]::Max(16.0, 1.25 / $scale)
-        $dotBrush = [System.Drawing.SolidBrush]::new($white)
-        $graphics.FillEllipse($dotBrush, [float] (91 - $dotRadius), [float] (137 - $dotRadius), [float] ($dotRadius * 2), [float] ($dotRadius * 2))
-        $graphics.FillEllipse($dotBrush, [float] (145 - $dotRadius), [float] (125 - $dotRadius), [float] ($dotRadius * 2), [float] ($dotRadius * 2))
+        $fingerBrush = [System.Drawing.SolidBrush]::new($white)
+        $leftFinger = New-RoundedRectanglePath 78 76 32 62 16
+        $rightFinger = New-RoundedRectanglePath 136 76 32 62 16
+        $graphics.FillPath($fingerBrush, $leftFinger)
+        $graphics.FillPath($fingerBrush, $rightFinger)
 
-        $dotBrush.Dispose()
+        $arrowWidth = [Math]::Max(13.0, 1.2 / $scale)
+        $arrowPen = [System.Drawing.Pen]::new($white, [float] $arrowWidth)
+        $arrowPen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
+        $arrowPen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
+        $arrowPen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
+        $graphics.DrawLine($arrowPen, 77, 174, 179, 174)
+        $graphics.DrawLine($arrowPen, 77, 174, 95, 157)
+        $graphics.DrawLine($arrowPen, 77, 174, 95, 191)
+        $graphics.DrawLine($arrowPen, 179, 174, 161, 157)
+        $graphics.DrawLine($arrowPen, 179, 174, 161, 191)
+
+        $arrowPen.Dispose()
+        $rightFinger.Dispose()
+        $leftFinger.Dispose()
+        $fingerBrush.Dispose()
         $outlinePen.Dispose()
         $touchpad.Dispose()
         $graphics.Dispose()
@@ -70,76 +85,44 @@ function New-FusionPadBitmap {
     }
 
     $backgroundPath = New-RoundedRectanglePath 12 12 232 232 52
-    $backgroundBrush = [System.Drawing.Drawing2D.LinearGradientBrush]::new(
-        [System.Drawing.PointF]::new(32, 24),
-        [System.Drawing.PointF]::new(224, 232),
-        [System.Drawing.ColorTranslator]::FromHtml("#1B4965"),
-        [System.Drawing.ColorTranslator]::FromHtml("#0B132B"))
+    $backgroundBrush = [System.Drawing.SolidBrush]::new(
+        [System.Drawing.ColorTranslator]::FromHtml("#102A43"))
     $graphics.FillPath($backgroundBrush, $backgroundPath)
 
-    $orbitWidth = [Math]::Max(12.0, 1.2 / $scale)
-    $orbitPen = [System.Drawing.Pen]::new([System.Drawing.ColorTranslator]::FromHtml("#FF9D45"), [float] $orbitWidth)
-    $orbitPen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
-    $orbitPen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
-    $orbitPath = [System.Drawing.Drawing2D.GraphicsPath]::new()
-    $orbitPath.AddBezier(70, 99, 84, 54, 151, 39, 184, 85)
-    $graphics.DrawPath($orbitPen, $orbitPath)
-
-    $arrow = [System.Drawing.Drawing2D.GraphicsPath]::new()
-    $arrow.AddPolygon([System.Drawing.PointF[]] @(
-        [System.Drawing.PointF]::new(184, 85),
-        [System.Drawing.PointF]::new(165, 80),
-        [System.Drawing.PointF]::new(180, 66)))
-    $arrowBrush = [System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml("#FF9D45"))
-    $graphics.FillPath($arrowBrush, $arrow)
-
-    # The cube is intentionally omitted at the smallest target sizes so the tray
-    # icon retains clean, high-contrast geometry.
-    if($iconSize -ge 36){
-        $cubeWidth = [Math]::Max(5.5, 1.0 / $scale)
-        $cubePen = [System.Drawing.Pen]::new([System.Drawing.ColorTranslator]::FromHtml("#F3FCFF"), [float] $cubeWidth)
-        $cubePen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
-        $graphics.DrawPolygon($cubePen, [System.Drawing.PointF[]] @(
-            [System.Drawing.PointF]::new(109, 55),
-            [System.Drawing.PointF]::new(128, 44),
-            [System.Drawing.PointF]::new(147, 55),
-            [System.Drawing.PointF]::new(128, 66)))
-        $graphics.DrawLine($cubePen, 109, 55, 109, 73)
-        $graphics.DrawLine($cubePen, 109, 73, 128, 84)
-        $graphics.DrawLine($cubePen, 128, 84, 147, 73)
-        $graphics.DrawLine($cubePen, 147, 73, 147, 55)
-        $graphics.DrawLine($cubePen, 128, 66, 128, 84)
-        $cubePen.Dispose()
-    }
-
-    $touchpad = New-RoundedRectanglePath 48 91 160 116 26
-    $touchpadFill = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(20, 255, 255, 255))
+    $touchpad = New-RoundedRectanglePath 42 36 172 184 36
+    $touchpadFill = [System.Drawing.SolidBrush]::new(
+        [System.Drawing.ColorTranslator]::FromHtml("#163C58"))
     $graphics.FillPath($touchpadFill, $touchpad)
-    $touchpadWidth = [Math]::Max(11.0, 1.25 / $scale)
-    $touchpadPen = [System.Drawing.Pen]::new([System.Drawing.ColorTranslator]::FromHtml("#D9F7FF"), [float] $touchpadWidth)
+    $touchpadWidth = [Math]::Max(12.0, 1.25 / $scale)
+    $touchpadPen = [System.Drawing.Pen]::new([System.Drawing.ColorTranslator]::FromHtml("#F4FAFF"), [float] $touchpadWidth)
     $touchpadPen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
     $graphics.DrawPath($touchpadPen, $touchpad)
 
-    $contactRadius = [Math]::Max(15.0, 1.2 / $scale)
-    $contactBrush = [System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml("#47E0D1"))
-    $graphics.FillEllipse($contactBrush, [float] (91 - $contactRadius), [float] (145 - $contactRadius), [float] ($contactRadius * 2), [float] ($contactRadius * 2))
-    $graphics.FillEllipse($contactBrush, [float] (145 - $contactRadius), [float] (133 - $contactRadius), [float] ($contactRadius * 2), [float] ($contactRadius * 2))
+    $gestureBrush = [System.Drawing.SolidBrush]::new(
+        [System.Drawing.ColorTranslator]::FromHtml("#47E0D1"))
+    $leftFinger = New-RoundedRectanglePath 78 76 32 62 16
+    $rightFinger = New-RoundedRectanglePath 136 76 32 62 16
+    $graphics.FillPath($gestureBrush, $leftFinger)
+    $graphics.FillPath($gestureBrush, $rightFinger)
 
-    if($iconSize -ge 40){
-        $highlightBrush = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(205, 232, 255, 255))
-        $graphics.FillEllipse($highlightBrush, 82, 136, 8, 8)
-        $graphics.FillEllipse($highlightBrush, 136, 124, 8, 8)
-        $highlightBrush.Dispose()
-    }
+    $arrowWidth = [Math]::Max(13.0, 1.2 / $scale)
+    $arrowPen = [System.Drawing.Pen]::new([System.Drawing.ColorTranslator]::FromHtml("#47E0D1"), [float] $arrowWidth)
+    $arrowPen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
+    $arrowPen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
+    $arrowPen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
+    $graphics.DrawLine($arrowPen, 77, 174, 179, 174)
+    $graphics.DrawLine($arrowPen, 77, 174, 95, 157)
+    $graphics.DrawLine($arrowPen, 77, 174, 95, 191)
+    $graphics.DrawLine($arrowPen, 179, 174, 161, 157)
+    $graphics.DrawLine($arrowPen, 179, 174, 161, 191)
 
-    $contactBrush.Dispose()
+    $arrowPen.Dispose()
+    $rightFinger.Dispose()
+    $leftFinger.Dispose()
+    $gestureBrush.Dispose()
     $touchpadPen.Dispose()
     $touchpadFill.Dispose()
     $touchpad.Dispose()
-    $arrowBrush.Dispose()
-    $arrow.Dispose()
-    $orbitPath.Dispose()
-    $orbitPen.Dispose()
     $backgroundBrush.Dispose()
     $backgroundPath.Dispose()
     $graphics.Dispose()
