@@ -1,5 +1,5 @@
 #define AppName "fusion_pad_win"
-#define AppVersion "0.1.18"
+#define AppVersion "0.1.19"
 #define AppPublisher "Takuto Muramatsu and fusion_pad_win contributors"
 #define AppExeName "fusion_pad_win.exe"
 
@@ -16,6 +16,7 @@ DefaultDirName={localappdata}\Programs\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 DisableReadyPage=yes
+UsePreviousTasks=no
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -29,7 +30,7 @@ SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
-VersionInfoVersion=0.1.18.0
+VersionInfoVersion=0.1.19.0
 VersionInfoDescription=Mac-like trackpad gestures for Autodesk Fusion on Windows.
 VersionInfoProductName={#AppName}
 
@@ -46,7 +47,7 @@ english.LaunchProgram=Launch fusion_pad_win
 japanese.LaunchProgram=fusion_pad_winを起動する
 
 [Tasks]
-Name: "startup"; Description: "{cm:AutoStart}"; Flags: checkedonce
+Name: "startup"; Description: "{cm:AutoStart}"
 Name: "desktopicon"; Description: "{cm:DesktopIcon}"; Flags: unchecked
 
 [Files]
