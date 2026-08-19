@@ -1,0 +1,173 @@
+using System;
+using System.Runtime.InteropServices;
+using FusionPadWin.settings;
+
+namespace FusionPadWin.utils;
+
+public class MouseOperations {
+    // "FPW1". The marker is architecture-safe and lets the low-level hook
+    // identify fusion_pad_win input in addition to LLMHF_INJECTED.
+    public static readonly IntPtr InjectedInputMarker = new(unchecked((int) 0x46505731));
+
+    private const int INPUT_MOUSE = 0;
+    private const int MOUSEEVENTF_MOVE = 0x0001;
+    private const int MOUSEEVENTF_MOVE_NOCOALESCE = 0x2000;
+    public const int MOUSEEVENTF_LEFTDOWN = 0x0002;
+    public const int MOUSEEVENTF_LEFTUP = 0x0004;
+    public const int MOUSEEVENTF_RIGHTDOWN = 0x0008;
+    public const int MOUSEEVENTF_RIGHTUP = 0x0010;
+    public const int MOUSEEVENTF_MIDDLEDOWN = 0x0020;
+    public const int MOUSEEVENTF_MIDDLEUP = 0x0040;
+    public const int MOUSEEVENTF_WHEEL = 0x0800;
+
+    // moving the cursor does not work with floating point values
+    // decimal parts are kept and then added to be taken in account
+    private static float _decimalX;
+    private static float _decimalY;
+
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetCursorPos(out IntMousePoint lpFIntMousePoint);
+
+
+    public static IntMousePoint GetCursorPosition(){
+        IntMousePoint currentIntMousePoint;
+        var gotPoint = GetCursorPos(out currentIntMousePoint);
+        if(!gotPoint) currentIntMousePoint = new IntMousePoint(0, 0);
+        return currentIntMousePoint;
+    }
+
+    public static void ShiftCursorPosition(float x, float y){
+        var intX = (int) (x + _decimalX);
+        var intY = (int) (y + _decimalY);
+        _decimalX = x + _decimalX - intX;
+        _decimalY = y + _decimalY - intY;
+
+        if(intX == 0 && intY == 0) return;
+        MoveMouse(intX, intY);
+    }
+
+    public static void ResetRelativeMovementRemainder(){
+        _decimalX = 0;
+        _decimalY = 0;
+    }
+
+    public static void SetCursorPosition(float x, float y){
+        var intX = (int) (x + _decimalX);
+        var intY = (int) (y + _decimalY);
+        _decimalX = x + _decimalX - intX;
+        _decimalY = y + _decimalY - intY;
+        var point = GetCursorPosition();
+
+        MoveMouse(intX - point.x, intY - point.y);
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern uint SendInput(uint nInputs, ref Input pInputs, int cbSize);
+
+    private static void MoveMouse(int dx, int dy){
+        var input = new Input{
+            type = INPUT_MOUSE,
+            mi = new MouseInput{
+                dx = dx,
+                dy = dy,
+                // Preserve the touchpad's report cadence instead of letting Windows
+                // merge several relative moves into one visibly larger jump.
+                dwFlags = MOUSEEVENTF_MOVE | MOUSEEVENTF_MOVE_NOCOALESCE,
+                dwExtraInfo = InjectedInputMarker
+            }
+        };
+
+        var result = SendInput(1, ref input, Marshal.SizeOf<Input>());
+        if(result == 0) LogSendInputFailure("move the mouse");
+    }
+
+    public static void MouseClick(int mouseEventFlag){
+        var input = new Input{
+            type = INPUT_MOUSE,
+            mi = new MouseInput{
+                dwFlags = mouseEventFlag,
+                dwExtraInfo = InjectedInputMarker
+            }
+        };
+
+        var result = SendInput(1, ref input, Marshal.SizeOf<Input>());
+
+        if(result == 0) LogSendInputFailure("send a mouse button event");
+    }
+
+    public static void SendMouseWheel(int delta){
+        var input = new Input{
+            type = INPUT_MOUSE,
+            mi = new MouseInput{
+                mouseData = delta,
+                dwFlags = MOUSEEVENTF_WHEEL,
+                dwExtraInfo = InjectedInputMarker
+            }
+        };
+
+        var result = SendInput(1, ref input, Marshal.SizeOf<Input>());
+        if(result == 0) LogSendInputFailure("send a mouse wheel event");
+    }
+
+    private static void LogSendInputFailure(string operation){
+        int error = Marshal.GetLastWin32Error();
+        Logger.LogCritical($"SendInput failed to {operation}. Win32 error: {error}.");
+    }
+
+    public static void ThreeFingersDragMouseDown(){
+        switch (App.SettingsData.ThreeFingerDragButton){
+            case SettingsData.ThreeFingerDragButtonType.LEFT:
+                MouseClick(MOUSEEVENTF_LEFTDOWN);
+                break;
+            case SettingsData.ThreeFingerDragButtonType.RIGHT:
+                MouseClick(MOUSEEVENTF_RIGHTDOWN);
+                break;
+            case SettingsData.ThreeFingerDragButtonType.MIDDLE:
+                MouseClick(MOUSEEVENTF_MIDDLEDOWN);
+                break;
+        }
+    }
+
+    public static void ThreeFingersDragMouseUp(){
+        switch (App.SettingsData.ThreeFingerDragButton){
+            case SettingsData.ThreeFingerDragButtonType.LEFT:
+                MouseClick(MOUSEEVENTF_LEFTUP);
+                break;
+            case SettingsData.ThreeFingerDragButtonType.RIGHT:
+                MouseClick(MOUSEEVENTF_RIGHTUP);
+                break;
+            case SettingsData.ThreeFingerDragButtonType.MIDDLE:
+                MouseClick(MOUSEEVENTF_MIDDLEUP);
+                break;
+        }
+    }
+
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Input {
+        public int type;
+        public MouseInput mi;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MouseInput {
+        public int dx;
+        public int dy;
+        public int mouseData;
+        public int dwFlags;
+        public int time;
+        public IntPtr dwExtraInfo;
+    }
+}
+
+public struct IntMousePoint {
+    public int x;
+    public int y;
+
+    public IntMousePoint(int x, int y){
+        this.x = x;
+        this.y = y;
+    }
+}

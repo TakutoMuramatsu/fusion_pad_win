@@ -1,0 +1,58 @@
+<Page
+    x:Class="FusionPadWin.settings.FusionSettings"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:wuc="using:WinUICommunity">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,0,28,32" Spacing="16">
+            <TextBlock Text="最初に Autodesk Fusion 側を次のように設定してください。"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       TextWrapping="Wrap" />
+
+            <InfoBar Title="Fusion が前面にあるときだけ有効です"
+                     Message="Chrome、Explorer、その他のアプリでは、Windows 標準のタッチパッド操作をそのまま使用できます。"
+                     IsClosable="False"
+                     IsOpen="True"
+                     Severity="Informational" />
+
+            <wuc:SettingsGroup Header="Fusion の初期設定">
+                <wuc:SettingsGroup.Items>
+                <wuc:SettingsCard Header="1. 環境設定を開く"
+                                  Description="Fusion の右上にあるプロフィールメニューから［基本設定］を開き、［一般］を選択します。">
+                    <FontIcon Glyph="&#xE713;" />
+                </wuc:SettingsCard>
+                <wuc:SettingsCard Header="2. パン、ズーム、オービットのショートカット"
+                                  Description="プリセットを［Fusion］に設定します。">
+                    <TextBlock Text="Fusion"
+                               FontWeight="SemiBold"
+                               Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                </wuc:SettingsCard>
+                <wuc:SettingsCard Header="3. Windows タッチパッドジェスチャー"
+                                  Description="［Windows タッチパッドをジェスチャーに使用］をオフにします。">
+                    <ToggleSwitch IsOn="False"
+                                  IsEnabled="False"
+                                  OffContent="オフ" />
+                </wuc:SettingsCard>
+                </wuc:SettingsGroup.Items>
+            </wuc:SettingsGroup>
+
+            <wuc:SettingsGroup Header="操作方法">
+                <wuc:SettingsGroup.Items>
+                <wuc:SettingsCard Header="2本指で移動"
+                                  Description="ビューをパンします（中央ボタンドラッグ）。">
+                    <TextBlock Text="パン" FontWeight="SemiBold" />
+                </wuc:SettingsCard>
+                <wuc:SettingsCard Header="Shift + 2本指で移動"
+                                  Description="ビューをオービットします（Shift + 中央ボタンドラッグ）。操作中でも Shift のオン／オフを切り替えられます。">
+                    <TextBlock Text="オービット" FontWeight="SemiBold" />
+                </wuc:SettingsCard>
+                <wuc:SettingsCard Header="2本指でピンチ"
+                                  Description="ビューを拡大・縮小します（マウスホイール）。">
+                    <TextBlock Text="ズーム" FontWeight="SemiBold" />
+                </wuc:SettingsCard>
+                </wuc:SettingsGroup.Items>
+            </wuc:SettingsGroup>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

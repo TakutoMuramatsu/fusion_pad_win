@@ -1,0 +1,386 @@
+using System;
+using System.Runtime.InteropServices;
+using System.Threading;
+using FusionPadWin.settings;
+using FusionPadWin.utils;
+
+namespace FusionPadWin.windows;
+
+/// <summary>
+/// Suppresses the native wheel messages Windows emits for a Precision Touchpad
+/// only while fusion_pad_win is actively processing two contacts over the same
+/// foreground Fusion window. After a natural contact release, same-direction
+/// momentum events are suppressed for a bounded quiet-period tail. Injected events
+/// and all events outside that narrow scope pass through unchanged.
+/// </summary>
+public sealed class FusionMouseWheelHook : IDisposable {
+    private const int WH_MOUSE_LL = 14;
+    private const int HC_ACTION = 0;
+    private const uint WM_MOUSEWHEEL = 0x020A;
+    private const uint WM_MOUSEHWHEEL = 0x020E;
+    private const uint WM_QUIT = 0x0012;
+    private const uint LLMHF_INJECTED = 0x00000001;
+    private const uint PM_NOREMOVE = 0x0000;
+    private const int SuppressionSafetyMarginMs = 80;
+
+    private readonly LowLevelMouseProc _hookCallback;
+    private readonly ManualResetEventSlim _hookReady = new(false);
+    private readonly Thread _hookThread;
+    private IntPtr _hookHandle;
+    private uint _hookThreadId;
+    private int _hookInstallError;
+    private IntPtr _fusionWindow;
+    private long _suppressUntilTick;
+    private long _inertiaTailUntilTick;
+    private long _inertiaTailMaximumTick;
+    private long _lastNativeWheelTick;
+    private long _lastNativeVerticalWheelTick;
+    private long _lastNativeHorizontalWheelTick;
+    private int _lastNativeVerticalWheelDirection;
+    private int _lastNativeHorizontalWheelDirection;
+    private int _gestureActive;
+    private int _inertiaTailActive;
+    private int _blockedWheelEvents;
+    private int _blockedInertiaWheelEvents;
+    private int _reportedSuppression;
+    private int _disposed;
+
+    public FusionMouseWheelHook(){
+        _hookCallback = HookCallback;
+        _hookThread = new Thread(HookThreadMain){
+            IsBackground = true,
+            Name = "fusion_pad_win mouse hook",
+            Priority = ThreadPriority.AboveNormal
+        };
+        _hookThread.SetApartmentState(ApartmentState.MTA);
+        _hookThread.Start();
+
+        if(!_hookReady.Wait(TimeSpan.FromSeconds(3))){
+            Logger.LogCritical("Timed out while starting the Fusion mouse-wheel hook thread.");
+            Logger.LogStatus("Native touchpad wheel suppression installed: False; hook thread timeout");
+        } else if(Volatile.Read(ref _hookHandle) == IntPtr.Zero){
+            int error = Volatile.Read(ref _hookInstallError);
+            Logger.LogCritical($"Could not install the Fusion mouse-wheel hook. Win32 error: {error}.");
+            Logger.LogStatus($"Native touchpad wheel suppression installed: False; Win32 error: {error}");
+        } else{
+            Logger.LogStatus("Native touchpad wheel suppression installed: True; thread: dedicated");
+        }
+    }
+
+    public bool IsInstalled => Volatile.Read(ref _hookHandle) != IntPtr.Zero;
+
+    public void BeginOrRefreshGesture(IntPtr fusionWindow){
+        if(Volatile.Read(ref _disposed) != 0 || fusionWindow == IntPtr.Zero) return;
+
+        bool startingNewGesture = Volatile.Read(ref _gestureActive) == 0;
+        if(startingNewGesture){
+            CancelInertiaTail();
+            ReportAndResetBlockedEvents();
+            ResetNativeWheelSequence();
+        }
+
+        Volatile.Write(ref _fusionWindow, fusionWindow);
+        Volatile.Write(
+            ref _suppressUntilTick,
+            Environment.TickCount64 + GestureSettings.GestureTimeoutMs + SuppressionSafetyMarginMs);
+        Volatile.Write(ref _gestureActive, 1);
+    }
+
+    public void EndGesture(bool suppressInertiaTail = false){
+        Volatile.Write(ref _gestureActive, 0);
+        Volatile.Write(ref _suppressUntilTick, 0);
+
+        long now = Environment.TickCount64;
+        long lastNativeWheelTick = Volatile.Read(ref _lastNativeWheelTick);
+        bool hasRecentNativeWheel = lastNativeWheelTick > 0 &&
+                                    now - lastNativeWheelTick <=
+                                    GestureSettings.NativeWheelInertiaRecentActivityMs;
+        bool canSuppressTail = suppressInertiaTail &&
+                               hasRecentNativeWheel &&
+                               Volatile.Read(ref _fusionWindow) != IntPtr.Zero;
+
+        if(canSuppressTail){
+            Volatile.Write(
+                ref _inertiaTailMaximumTick,
+                now + GestureSettings.NativeWheelInertiaMaximumWindowMs);
+            Volatile.Write(
+                ref _inertiaTailUntilTick,
+                now + GestureSettings.NativeWheelInertiaInitialWindowMs);
+            Volatile.Write(ref _inertiaTailActive, 1);
+            GestureDebugLogger.Log("Native wheel inertia suppression armed");
+        } else{
+            CancelInertiaTail();
+            ReportAndResetBlockedEvents();
+        }
+    }
+
+    public void Dispose(){
+        if(Interlocked.Exchange(ref _disposed, 1) != 0) return;
+        EndGesture(false);
+
+        uint hookThreadId = Volatile.Read(ref _hookThreadId);
+        if(hookThreadId != 0 && _hookThread.IsAlive){
+            if(!PostThreadMessage(hookThreadId, WM_QUIT, IntPtr.Zero, IntPtr.Zero)){
+                Logger.LogCritical(
+                    $"Could not stop the Fusion mouse-wheel hook thread. Win32 error: {Marshal.GetLastWin32Error()}.");
+            }
+        }
+
+        bool hookThreadStopped = !_hookThread.IsAlive ||
+                                 _hookThread.Join(TimeSpan.FromSeconds(3));
+        if(!hookThreadStopped){
+            Logger.LogCritical("The Fusion mouse-wheel hook thread did not stop within three seconds.");
+        } else{
+            _hookReady.Dispose();
+        }
+    }
+
+    private void HookThreadMain(){
+        try{
+            _hookThreadId = GetCurrentThreadId();
+
+            // Force creation of this thread's message queue before another thread
+            // can attempt to post WM_QUIT during shutdown.
+            PeekMessage(out _, IntPtr.Zero, 0, 0, PM_NOREMOVE);
+
+            _hookHandle = SetWindowsHookEx(
+                WH_MOUSE_LL,
+                _hookCallback,
+                GetModuleHandle(null),
+                0);
+            if(_hookHandle == IntPtr.Zero){
+                _hookInstallError = Marshal.GetLastWin32Error();
+                _hookReady.Set();
+                return;
+            }
+
+            _hookReady.Set();
+
+            int result;
+            while((result = GetMessage(out MSG message, IntPtr.Zero, 0, 0)) > 0){
+                TranslateMessage(ref message);
+                DispatchMessage(ref message);
+            }
+
+            if(result < 0){
+                Logger.LogCritical(
+                    $"The Fusion mouse-wheel hook message loop failed. Win32 error: {Marshal.GetLastWin32Error()}.");
+            }
+        } catch(Exception ex){
+            Logger.LogCritical("The Fusion mouse-wheel hook thread failed.", ex);
+            if(!_hookReady.IsSet) _hookReady.Set();
+        } finally{
+            IntPtr hookHandle = Interlocked.Exchange(ref _hookHandle, IntPtr.Zero);
+            if(hookHandle != IntPtr.Zero && !UnhookWindowsHookEx(hookHandle)){
+                Logger.LogCritical(
+                    $"Could not remove the Fusion mouse-wheel hook. Win32 error: {Marshal.GetLastWin32Error()}.");
+            }
+        }
+    }
+
+    private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam){
+        if(nCode == HC_ACTION &&
+           (Volatile.Read(ref _gestureActive) != 0 ||
+            Volatile.Read(ref _inertiaTailActive) != 0)){
+            uint message = unchecked((uint) wParam.ToInt64());
+            if(message == WM_MOUSEWHEEL || message == WM_MOUSEHWHEEL){
+                MSLLHOOKSTRUCT hookData = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
+
+                // Never consume fusion_pad_win's SendInput events (or input injected
+                // by other accessibility/automation software).
+                bool injected = (hookData.flags & LLMHF_INJECTED) != 0 ||
+                                hookData.dwExtraInfo == MouseOperations.InjectedInputMarker;
+                if(!injected){
+                    long now = Environment.TickCount64;
+                    IntPtr expectedFusionWindow = Volatile.Read(ref _fusionWindow);
+                    bool fusionStillForeground = expectedFusionWindow != IntPtr.Zero &&
+                                                 GetForegroundWindow() == expectedFusionWindow;
+
+                    if(!fusionStillForeground){
+                        CancelInertiaTail();
+                    } else if(Volatile.Read(ref _gestureActive) != 0 &&
+                              now <= Volatile.Read(ref _suppressUntilTick)){
+                        RecordNativeWheel(message, hookData.mouseData, now);
+                        Interlocked.Increment(ref _blockedWheelEvents);
+                        return new IntPtr(1);
+                    } else if(ShouldSuppressInertiaWheel(message, hookData.mouseData, now)){
+                        Interlocked.Increment(ref _blockedInertiaWheelEvents);
+                        return new IntPtr(1);
+                    }
+                }
+            }
+        }
+
+        return CallNextHookEx(IntPtr.Zero, nCode, wParam, lParam);
+    }
+
+    private void RecordNativeWheel(uint message, uint mouseData, long now){
+        int direction = GetWheelDirection(mouseData);
+        if(message == WM_MOUSEWHEEL){
+            Volatile.Write(ref _lastNativeVerticalWheelDirection, direction);
+            Volatile.Write(ref _lastNativeVerticalWheelTick, now);
+        } else{
+            Volatile.Write(ref _lastNativeHorizontalWheelDirection, direction);
+            Volatile.Write(ref _lastNativeHorizontalWheelTick, now);
+        }
+        Volatile.Write(ref _lastNativeWheelTick, now);
+    }
+
+    private bool ShouldSuppressInertiaWheel(uint message, uint mouseData, long now){
+        if(Volatile.Read(ref _inertiaTailActive) == 0) return false;
+
+        long tailUntil = Volatile.Read(ref _inertiaTailUntilTick);
+        long maximumTick = Volatile.Read(ref _inertiaTailMaximumTick);
+        if(now > tailUntil || now > maximumTick){
+            CancelInertiaTail();
+            return false;
+        }
+
+        int direction = GetWheelDirection(mouseData);
+        long lastAxisTick = message == WM_MOUSEWHEEL
+            ? Volatile.Read(ref _lastNativeVerticalWheelTick)
+            : Volatile.Read(ref _lastNativeHorizontalWheelTick);
+        int expectedDirection = message == WM_MOUSEWHEEL
+            ? Volatile.Read(ref _lastNativeVerticalWheelDirection)
+            : Volatile.Read(ref _lastNativeHorizontalWheelDirection);
+        bool matchesTouchpadSequence = direction != 0 &&
+                                       direction == expectedDirection &&
+                                       lastAxisTick > 0 &&
+                                       now - lastAxisTick <=
+                                       GestureSettings.NativeWheelInertiaRecentActivityMs;
+        if(!matchesTouchpadSequence){
+            // An unseen axis or changed direction is treated as intentional new
+            // input, allowing a physical mouse to take over immediately.
+            CancelInertiaTail();
+            return false;
+        }
+
+        RecordNativeWheel(message, mouseData, now);
+        long extendedUntil = Math.Min(
+            maximumTick,
+            now + GestureSettings.NativeWheelInertiaQuietWindowMs);
+        Volatile.Write(ref _inertiaTailUntilTick, extendedUntil);
+        return true;
+    }
+
+    private void CancelInertiaTail(){
+        Volatile.Write(ref _inertiaTailActive, 0);
+        Volatile.Write(ref _inertiaTailUntilTick, 0);
+        Volatile.Write(ref _inertiaTailMaximumTick, 0);
+        if(Volatile.Read(ref _gestureActive) == 0){
+            Volatile.Write(ref _fusionWindow, IntPtr.Zero);
+        }
+    }
+
+    private void ResetNativeWheelSequence(){
+        Volatile.Write(ref _lastNativeWheelTick, 0);
+        Volatile.Write(ref _lastNativeVerticalWheelTick, 0);
+        Volatile.Write(ref _lastNativeHorizontalWheelTick, 0);
+        Volatile.Write(ref _lastNativeVerticalWheelDirection, 0);
+        Volatile.Write(ref _lastNativeHorizontalWheelDirection, 0);
+    }
+
+    private void ReportAndResetBlockedEvents(){
+        int blocked = Interlocked.Exchange(ref _blockedWheelEvents, 0);
+        int blockedInertia = Interlocked.Exchange(ref _blockedInertiaWheelEvents, 0);
+        if(blocked == 0 && blockedInertia == 0) return;
+
+        GestureDebugLogger.Log(
+            $"Blocked native wheel events: active={blocked}, inertia={blockedInertia}");
+        if(Interlocked.Exchange(ref _reportedSuppression, 1) == 0){
+            Logger.LogStatus(
+                $"Native touchpad wheel suppression confirmed; active={blocked}, inertia={blockedInertia}");
+        }
+    }
+
+    private static int GetWheelDirection(uint mouseData){
+        short delta = unchecked((short) (mouseData >> 16));
+        return Math.Sign(delta);
+    }
+
+    private delegate IntPtr LowLevelMouseProc(int nCode, IntPtr wParam, IntPtr lParam);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT {
+        public int x;
+        public int y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MSLLHOOKSTRUCT {
+        public POINT pt;
+        public uint mouseData;
+        public uint flags;
+        public uint time;
+        public IntPtr dwExtraInfo;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MSG {
+        public IntPtr hwnd;
+        public uint message;
+        public UIntPtr wParam;
+        public IntPtr lParam;
+        public uint time;
+        public POINT pt;
+        public uint lPrivate;
+    }
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowsHookExW", SetLastError = true)]
+    private static extern IntPtr SetWindowsHookEx(
+        int idHook,
+        LowLevelMouseProc callback,
+        IntPtr module,
+        uint threadId);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool UnhookWindowsHookEx(IntPtr hook);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr CallNextHookEx(
+        IntPtr hook,
+        int nCode,
+        IntPtr wParam,
+        IntPtr lParam);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern int GetMessage(
+        out MSG message,
+        IntPtr window,
+        uint minimumMessage,
+        uint maximumMessage);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool TranslateMessage(ref MSG message);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr DispatchMessage(ref MSG message);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool PostThreadMessage(
+        uint threadId,
+        uint message,
+        IntPtr wParam,
+        IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool PeekMessage(
+        out MSG message,
+        IntPtr window,
+        uint minimumMessage,
+        uint maximumMessage,
+        uint removeMessage);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("kernel32.dll", EntryPoint = "GetModuleHandleW", CharSet = CharSet.Unicode)]
+    private static extern IntPtr GetModuleHandle(string moduleName);
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetCurrentThreadId();
+}

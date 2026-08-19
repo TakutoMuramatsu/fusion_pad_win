@@ -1,0 +1,31 @@
+<Page
+    x:Class="FusionPadWin.settings.OtherSettings"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:wuc="using:WinUICommunity">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,0,28,32" Spacing="16">
+            <wuc:SettingsGroup Header="fusion_pad_win">
+                <wuc:SettingsGroup.Items>
+                <wuc:SettingsCard Header="Mac-like trackpad gestures for Autodesk Fusion on Windows."
+                                  Description="Version 0.1.9">
+                    <Image Width="48"
+                           Height="48"
+                           Source="/Assets/icon-52.png" />
+                </wuc:SettingsCard>
+                <wuc:SettingsCard Header="プロジェクト"
+                                  Description="独立したMITライセンスのオープンソースプロジェクトとして管理されています。">
+                    <HyperlinkButton Content="fusion_pad_win リポジトリ"
+                                     NavigateUri="https://github.com/TakutoMuramatsu/fusion_pad_win" />
+                </wuc:SettingsCard>
+                <wuc:SettingsCard Header="ベースプロジェクト"
+                                  Description="ThreeFingerDragOnWindows by Clément Grennerat をベースにしています。">
+                    <HyperlinkButton Content="元リポジトリと著作権表示"
+                                     NavigateUri="https://github.com/ClementGre/ThreeFingerDragOnWindows" />
+                </wuc:SettingsCard>
+                </wuc:SettingsGroup.Items>
+            </wuc:SettingsGroup>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

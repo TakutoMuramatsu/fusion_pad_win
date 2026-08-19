@@ -1,0 +1,118 @@
+<Page
+    x:Class="FusionPadWin.settings.TouchpadSettings"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:wuc="using:WinUICommunity">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,0,28,32" Spacing="16">
+            <StackPanel x:Name="Loader"
+                        Orientation="Horizontal"
+                        Spacing="12">
+                <ProgressRing Width="20" Height="20" IsActive="True" />
+                <TextBlock Text="タッチパッドを初期化しています…"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+
+            <InfoBar x:Name="TouchpadStatus"
+                     IsClosable="False"
+                     IsOpen="True"
+                     Severity="Informational" />
+
+            <wuc:SettingsGroup Header="感度">
+                <wuc:SettingsGroup.Items>
+                <wuc:SettingsCard Header="パンの感度"
+                                  Description="2本指でビューを移動する速さです。">
+                    <Grid Width="320" ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="44" />
+                        </Grid.ColumnDefinitions>
+                        <Slider x:Name="PanSensitivitySlider"
+                                Minimum="0.10"
+                                Maximum="1.00"
+                                StepFrequency="0.05"
+                                ValueChanged="PanSensitivity_ValueChanged" />
+                        <TextBlock x:Name="PanSensitivityValue"
+                                   Grid.Column="1"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                </wuc:SettingsCard>
+
+                <wuc:SettingsCard Header="オービットの感度"
+                                  Description="Shift + 2本指でビューを回転する速さです。">
+                    <Grid Width="320" ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="44" />
+                        </Grid.ColumnDefinitions>
+                        <Slider x:Name="OrbitSensitivitySlider"
+                                Minimum="0.10"
+                                Maximum="1.00"
+                                StepFrequency="0.05"
+                                ValueChanged="OrbitSensitivity_ValueChanged" />
+                        <TextBlock x:Name="OrbitSensitivityValue"
+                                   Grid.Column="1"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                </wuc:SettingsCard>
+
+                <wuc:SettingsCard Header="ズームの感度"
+                                  Description="2本指ピンチによる拡大・縮小の速さです。">
+                    <Grid Width="320" ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="44" />
+                        </Grid.ColumnDefinitions>
+                        <Slider x:Name="ZoomSensitivitySlider"
+                                Minimum="0.10"
+                                Maximum="2.00"
+                                StepFrequency="0.05"
+                                ValueChanged="ZoomSensitivity_ValueChanged" />
+                        <TextBlock x:Name="ZoomSensitivityValue"
+                                   Grid.Column="1"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                </wuc:SettingsCard>
+                </wuc:SettingsGroup.Items>
+            </wuc:SettingsGroup>
+
+            <wuc:SettingsGroup Header="操作方向">
+                <wuc:SettingsGroup.Items>
+                <wuc:SettingsCard Header="パンの左右を反転"
+                                  Description="2本指の左右移動に対するビューの移動方向を反転します。">
+                    <ToggleSwitch x:Name="InvertPanX"
+                                  Toggled="Direction_Toggled" />
+                </wuc:SettingsCard>
+                <wuc:SettingsCard Header="パンの上下を反転"
+                                  Description="2本指の上下移動に対するビューの移動方向を反転します。">
+                    <ToggleSwitch x:Name="InvertPanY"
+                                  Toggled="Direction_Toggled" />
+                </wuc:SettingsCard>
+                <wuc:SettingsCard Header="オービットの左右を反転"
+                                  Description="Shift + 2本指の左右移動に対する回転方向を反転します。">
+                    <ToggleSwitch x:Name="InvertOrbitX"
+                                  Toggled="Direction_Toggled" />
+                </wuc:SettingsCard>
+                <wuc:SettingsCard Header="オービットの上下を反転"
+                                  Description="Shift + 2本指の上下移動に対する回転方向を反転します。">
+                    <ToggleSwitch x:Name="InvertOrbitY"
+                                  Toggled="Direction_Toggled" />
+                </wuc:SettingsCard>
+                <wuc:SettingsCard Header="ズーム方向を反転"
+                                  Description="ピンチイン／ピンチアウトによる拡大・縮小を入れ替えます。">
+                    <ToggleSwitch x:Name="InvertZoom"
+                                  Toggled="Direction_Toggled" />
+                </wuc:SettingsCard>
+                </wuc:SettingsGroup.Items>
+            </wuc:SettingsGroup>
+
+            <Button Content="既定値に戻す"
+                    HorizontalAlignment="Left"
+                    Click="ResetDefaults_Click" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>
