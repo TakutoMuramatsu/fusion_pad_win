@@ -30,5 +30,4 @@ public static class GestureSettings {
     public const int NativeWheelInertiaInitialWindowMs = 180;
     public const int NativeWheelInertiaQuietWindowMs = 110;
     public const int NativeWheelInertiaMaximumWindowMs = 1200;
-    public const int NativeWheelInertiaRecentActivityMs = 180;
 }

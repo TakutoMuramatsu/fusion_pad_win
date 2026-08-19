@@ -22,6 +22,8 @@ public sealed class FusionMouseWheelHook : IDisposable {
     private const uint LLMHF_INJECTED = 0x00000001;
     private const uint PM_NOREMOVE = 0x0000;
     private const int SuppressionSafetyMarginMs = 80;
+    private const int VerticalWheelAxis = 1;
+    private const int HorizontalWheelAxis = 2;
 
     private readonly LowLevelMouseProc _hookCallback;
     private readonly ManualResetEventSlim _hookReady = new(false);
@@ -31,15 +33,15 @@ public sealed class FusionMouseWheelHook : IDisposable {
     private int _hookInstallError;
     private IntPtr _fusionWindow;
     private long _suppressUntilTick;
-    private long _inertiaTailUntilTick;
+    private long _verticalInertiaTailUntilTick;
+    private long _horizontalInertiaTailUntilTick;
     private long _inertiaTailMaximumTick;
-    private long _lastNativeWheelTick;
     private long _lastNativeVerticalWheelTick;
     private long _lastNativeHorizontalWheelTick;
     private int _lastNativeVerticalWheelDirection;
     private int _lastNativeHorizontalWheelDirection;
     private int _gestureActive;
-    private int _inertiaTailActive;
+    private int _inertiaTailAxes;
     private int _blockedWheelEvents;
     private int _blockedInertiaWheelEvents;
     private int _reportedSuppression;
@@ -91,23 +93,34 @@ public sealed class FusionMouseWheelHook : IDisposable {
         Volatile.Write(ref _suppressUntilTick, 0);
 
         long now = Environment.TickCount64;
-        long lastNativeWheelTick = Volatile.Read(ref _lastNativeWheelTick);
-        bool hasRecentNativeWheel = lastNativeWheelTick > 0 &&
-                                    now - lastNativeWheelTick <=
-                                    GestureSettings.NativeWheelInertiaRecentActivityMs;
+        int inertiaTailAxes = 0;
+        if(Volatile.Read(ref _lastNativeVerticalWheelTick) > 0){
+            inertiaTailAxes |= VerticalWheelAxis;
+        }
+        if(Volatile.Read(ref _lastNativeHorizontalWheelTick) > 0){
+            inertiaTailAxes |= HorizontalWheelAxis;
+        }
         bool canSuppressTail = suppressInertiaTail &&
-                               hasRecentNativeWheel &&
+                               inertiaTailAxes != 0 &&
                                Volatile.Read(ref _fusionWindow) != IntPtr.Zero;
 
         if(canSuppressTail){
             Volatile.Write(
                 ref _inertiaTailMaximumTick,
                 now + GestureSettings.NativeWheelInertiaMaximumWindowMs);
+            long initialTailUntil = now + GestureSettings.NativeWheelInertiaInitialWindowMs;
             Volatile.Write(
-                ref _inertiaTailUntilTick,
-                now + GestureSettings.NativeWheelInertiaInitialWindowMs);
-            Volatile.Write(ref _inertiaTailActive, 1);
-            GestureDebugLogger.Log("Native wheel inertia suppression armed");
+                ref _verticalInertiaTailUntilTick,
+                (inertiaTailAxes & VerticalWheelAxis) != 0 ? initialTailUntil : 0);
+            Volatile.Write(
+                ref _horizontalInertiaTailUntilTick,
+                (inertiaTailAxes & HorizontalWheelAxis) != 0 ? initialTailUntil : 0);
+
+            // Publish the bit mask last so the hook cannot observe a newly armed
+            // axis before its timing fields have been initialized.
+            Volatile.Write(ref _inertiaTailAxes, inertiaTailAxes);
+            GestureDebugLogger.Log(
+                $"Native wheel inertia suppression armed: axes={inertiaTailAxes}");
         } else{
             CancelInertiaTail();
             ReportAndResetBlockedEvents();
@@ -181,7 +194,7 @@ public sealed class FusionMouseWheelHook : IDisposable {
     private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam){
         if(nCode == HC_ACTION &&
            (Volatile.Read(ref _gestureActive) != 0 ||
-            Volatile.Read(ref _inertiaTailActive) != 0)){
+            Volatile.Read(ref _inertiaTailAxes) != 0)){
             uint message = unchecked((uint) wParam.ToInt64());
             if(message == WM_MOUSEWHEEL || message == WM_MOUSEHWHEEL){
                 MSLLHOOKSTRUCT hookData = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
@@ -223,16 +236,18 @@ public sealed class FusionMouseWheelHook : IDisposable {
             Volatile.Write(ref _lastNativeHorizontalWheelDirection, direction);
             Volatile.Write(ref _lastNativeHorizontalWheelTick, now);
         }
-        Volatile.Write(ref _lastNativeWheelTick, now);
     }
 
     private bool ShouldSuppressInertiaWheel(uint message, uint mouseData, long now){
-        if(Volatile.Read(ref _inertiaTailActive) == 0) return false;
+        int axis = message == WM_MOUSEWHEEL ? VerticalWheelAxis : HorizontalWheelAxis;
+        if((Volatile.Read(ref _inertiaTailAxes) & axis) == 0) return false;
 
-        long tailUntil = Volatile.Read(ref _inertiaTailUntilTick);
+        long tailUntil = message == WM_MOUSEWHEEL
+            ? Volatile.Read(ref _verticalInertiaTailUntilTick)
+            : Volatile.Read(ref _horizontalInertiaTailUntilTick);
         long maximumTick = Volatile.Read(ref _inertiaTailMaximumTick);
         if(now > tailUntil || now > maximumTick){
-            CancelInertiaTail();
+            CancelInertiaAxis(axis);
             return false;
         }
 
@@ -245,13 +260,12 @@ public sealed class FusionMouseWheelHook : IDisposable {
             : Volatile.Read(ref _lastNativeHorizontalWheelDirection);
         bool matchesTouchpadSequence = direction != 0 &&
                                        direction == expectedDirection &&
-                                       lastAxisTick > 0 &&
-                                       now - lastAxisTick <=
-                                       GestureSettings.NativeWheelInertiaRecentActivityMs;
+                                       lastAxisTick > 0;
         if(!matchesTouchpadSequence){
-            // An unseen axis or changed direction is treated as intentional new
-            // input, allowing a physical mouse to take over immediately.
-            CancelInertiaTail();
+            // A direction change is intentional new input on this axis. Do not
+            // cancel the other axis: Precision Touchpads can emit horizontal and
+            // vertical momentum at different rates after a diagonal movement.
+            CancelInertiaAxis(axis);
             return false;
         }
 
@@ -259,13 +273,38 @@ public sealed class FusionMouseWheelHook : IDisposable {
         long extendedUntil = Math.Min(
             maximumTick,
             now + GestureSettings.NativeWheelInertiaQuietWindowMs);
-        Volatile.Write(ref _inertiaTailUntilTick, extendedUntil);
+        if(message == WM_MOUSEWHEEL){
+            Volatile.Write(ref _verticalInertiaTailUntilTick, extendedUntil);
+        } else{
+            Volatile.Write(ref _horizontalInertiaTailUntilTick, extendedUntil);
+        }
         return true;
     }
 
+    private void CancelInertiaAxis(int axis){
+        while(true){
+            int currentAxes = Volatile.Read(ref _inertiaTailAxes);
+            if((currentAxes & axis) == 0) return;
+
+            int remainingAxes = currentAxes & ~axis;
+            if(Interlocked.CompareExchange(
+                   ref _inertiaTailAxes,
+                   remainingAxes,
+                   currentAxes) != currentAxes){
+                continue;
+            }
+
+            if(remainingAxes == 0 && Volatile.Read(ref _gestureActive) == 0){
+                Volatile.Write(ref _fusionWindow, IntPtr.Zero);
+            }
+            return;
+        }
+    }
+
     private void CancelInertiaTail(){
-        Volatile.Write(ref _inertiaTailActive, 0);
-        Volatile.Write(ref _inertiaTailUntilTick, 0);
+        Volatile.Write(ref _inertiaTailAxes, 0);
+        Volatile.Write(ref _verticalInertiaTailUntilTick, 0);
+        Volatile.Write(ref _horizontalInertiaTailUntilTick, 0);
         Volatile.Write(ref _inertiaTailMaximumTick, 0);
         if(Volatile.Read(ref _gestureActive) == 0){
             Volatile.Write(ref _fusionWindow, IntPtr.Zero);
@@ -273,7 +312,6 @@ public sealed class FusionMouseWheelHook : IDisposable {
     }
 
     private void ResetNativeWheelSequence(){
-        Volatile.Write(ref _lastNativeWheelTick, 0);
         Volatile.Write(ref _lastNativeVerticalWheelTick, 0);
         Volatile.Write(ref _lastNativeHorizontalWheelTick, 0);
         Volatile.Write(ref _lastNativeVerticalWheelDirection, 0);
