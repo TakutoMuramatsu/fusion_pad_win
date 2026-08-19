@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Threading;
 using FusionPadWin.utils;
 
 namespace FusionPadWin.windows;
@@ -32,19 +33,29 @@ public static class FusionDetector {
         foregroundWindow = GetForegroundWindow();
         if(foregroundWindow == IntPtr.Zero) return false;
 
+        // The foreground HWND is unchanged for virtually every gesture frame.
+        // Keep that hot path lock-free; process lookup still remains serialized
+        // when the user actually changes windows.
+        if(foregroundWindow == Volatile.Read(ref _cachedWindow)){
+            return Volatile.Read(ref _cachedIsFusion);
+        }
+
         lock(CacheLock){
             if(foregroundWindow == _cachedWindow) return _cachedIsFusion;
 
-            _cachedWindow = foregroundWindow;
             GetWindowThreadProcessId(foregroundWindow, out uint processId);
 
             if(processId == 0){
                 _cachedProcessId = 0;
                 _cachedIsFusion = false;
+                Volatile.Write(ref _cachedWindow, foregroundWindow);
                 return false;
             }
 
-            if(processId == _cachedProcessId) return _cachedIsFusion;
+            if(processId == _cachedProcessId){
+                Volatile.Write(ref _cachedWindow, foregroundWindow);
+                return _cachedIsFusion;
+            }
 
             _cachedProcessId = processId;
             _cachedIsFusion = IsFusionProcess(processId);
@@ -52,6 +63,9 @@ public static class FusionDetector {
             if(_cachedIsFusion){
                 Logger.LogStatus($"Autodesk Fusion foreground detected; PID: {processId}");
             }
+            // Publish the HWND last so lock-free readers never observe a new
+            // window together with the previous process classification.
+            Volatile.Write(ref _cachedWindow, foregroundWindow);
             return _cachedIsFusion;
         }
     }

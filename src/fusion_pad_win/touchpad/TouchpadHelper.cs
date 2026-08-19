@@ -21,9 +21,16 @@ internal static class TouchpadHelper {
     private static Dictionary<IntPtr, TouchpadDeviceInfo> availableDeviceInfos = new Dictionary<IntPtr, TouchpadDeviceInfo>(2);
     private static readonly Dictionary<IntPtr, ParserInfo> ParserInfos = new(2);
     private static readonly object ParserInfoLock = new();
+    // ParseInput is called synchronously by one hidden-window WndProc. Reusing its
+    // native buffer avoids four allocations/copies for every touchpad report.
+    private static IntPtr _rawInputBuffer;
+    private static int _rawInputBufferCapacity;
 
     static TouchpadHelper(){
-        AppDomain.CurrentDomain.ProcessExit += (_, _) => DisposeParserInfos();
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => {
+            DisposeParserInfos();
+            DisposeRawInputBuffer();
+        };
     }
 
     private sealed class ParserInfo {
@@ -118,6 +125,28 @@ internal static class TouchpadHelper {
             }
             ParserInfos.Clear();
         }
+    }
+
+    private static IntPtr EnsureRawInputBuffer(int requiredSize){
+        if(requiredSize <= _rawInputBufferCapacity) return _rawInputBuffer;
+
+        int newCapacity = Math.Max(256, _rawInputBufferCapacity);
+        while(newCapacity < requiredSize){
+            newCapacity = checked(newCapacity * 2);
+        }
+
+        _rawInputBuffer = _rawInputBuffer == IntPtr.Zero
+            ? Marshal.AllocHGlobal(newCapacity)
+            : Marshal.ReAllocHGlobal(_rawInputBuffer, new IntPtr(newCapacity));
+        _rawInputBufferCapacity = newCapacity;
+        return _rawInputBuffer;
+    }
+
+    private static void DisposeRawInputBuffer(){
+        if(_rawInputBuffer == IntPtr.Zero) return;
+        Marshal.FreeHGlobal(_rawInputBuffer);
+        _rawInputBuffer = IntPtr.Zero;
+        _rawInputBufferCapacity = 0;
     }
 
     private static TouchpadDeviceInfo GetDeviceInfoFromHid(IntPtr hwnd)
@@ -276,43 +305,32 @@ internal static class TouchpadHelper {
                rawInputHeaderSize) != 0)
             return (currentDevice, null, 0);
 
-        RAWINPUT rawInput;
-        byte[] rawHidRawData;
+        IntPtr rawInputPointer = EnsureRawInputBuffer(checked((int) rawInputSize));
+        if(GetRawInputData(
+               lParam,
+               RID_INPUT,
+               rawInputPointer,
+               ref rawInputSize,
+               rawInputHeaderSize) != rawInputSize)
+            return (currentDevice, null, 0);
 
-        var rawInputPointer = IntPtr.Zero;
-        try{
-            rawInputPointer = Marshal.AllocHGlobal((int) rawInputSize);
+        RAWINPUT rawInput = Marshal.PtrToStructure<RAWINPUT>(rawInputPointer);
+        currentDevice = rawInput.Header.hDevice;
 
-            if(GetRawInputData(
-                   lParam,
-                   RID_INPUT,
-                   rawInputPointer,
-                   ref rawInputSize,
-                   rawInputHeaderSize) != rawInputSize)
-                return (currentDevice, null, 0);
-
-            rawInput = Marshal.PtrToStructure<RAWINPUT>(rawInputPointer);
-
-            currentDevice = rawInput.Header.hDevice;
-            
-            var rawInputData = new byte[rawInputSize];
-            Marshal.Copy(rawInputPointer, rawInputData, 0, rawInputData.Length);
-
-            rawHidRawData = new byte[rawInput.Hid.dwSizeHid * rawInput.Hid.dwCount];
-            var rawInputOffset = (int) rawInputSize - rawHidRawData.Length;
-            Buffer.BlockCopy(rawInputData, rawInputOffset, rawHidRawData, 0, rawHidRawData.Length);
-        } finally{
-            Marshal.FreeHGlobal(rawInputPointer);
+        int rawHidDataLength = checked((int) ((ulong) rawInput.Hid.dwSizeHid * rawInput.Hid.dwCount));
+        int rawInputOffset = checked((int) rawInputSize) - rawHidDataLength;
+        if(rawHidDataLength <= 0 || rawInputOffset < (int) rawInputHeaderSize + (sizeof(uint) * 2)){
+            return (currentDevice, null, 0);
         }
 
-        // Parse RAWINPUT.
-        var rawHidRawDataPointer = Marshal.AllocHGlobal(rawHidRawData.Length);
-        Marshal.Copy(rawHidRawData, 0, rawHidRawDataPointer, rawHidRawData.Length);
+        // The HID report bytes already live at the end of RAWINPUT. Parse them in
+        // place while the reusable buffer remains valid instead of round-tripping
+        // through two managed arrays and a second native allocation.
+        IntPtr rawHidRawDataPointer = IntPtr.Add(rawInputPointer, rawInputOffset);
+        if(!TryGetParserInfo(rawInput.Header.hDevice, out ParserInfo parserInfo))
+            return (currentDevice, null, 0);
 
-        try{
-            if(!TryGetParserInfo(rawInput.Header.hDevice, out ParserInfo parserInfo))
-                return (currentDevice, null, 0);
-
+        {
             uint scanTime = 0;
             uint contactCount = 99;
 
@@ -406,8 +424,6 @@ internal static class TouchpadHelper {
             debugLog.Flush();
 
             return (currentDevice, contacts, contactCount);
-        } finally{
-            Marshal.FreeHGlobal(rawHidRawDataPointer);
         }
     }
 

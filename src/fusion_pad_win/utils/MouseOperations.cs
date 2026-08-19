@@ -11,7 +11,6 @@ public class MouseOperations {
 
     private const int INPUT_MOUSE = 0;
     private const int MOUSEEVENTF_MOVE = 0x0001;
-    private const int MOUSEEVENTF_MOVE_NOCOALESCE = 0x2000;
     public const int MOUSEEVENTF_LEFTDOWN = 0x0002;
     public const int MOUSEEVENTF_LEFTUP = 0x0004;
     public const int MOUSEEVENTF_RIGHTDOWN = 0x0008;
@@ -24,6 +23,7 @@ public class MouseOperations {
     // decimal parts are kept and then added to be taken in account
     private static float _decimalX;
     private static float _decimalY;
+    private static readonly int InputSize = Marshal.SizeOf<Input>();
 
 
     [DllImport("user32.dll")]
@@ -72,14 +72,16 @@ public class MouseOperations {
             mi = new MouseInput{
                 dx = dx,
                 dy = dy,
-                // Preserve the touchpad's report cadence instead of letting Windows
-                // merge several relative moves into one visibly larger jump.
-                dwFlags = MOUSEEVENTF_MOVE | MOUSEEVENTF_MOVE_NOCOALESCE,
+                // Allow Windows to coalesce successive movement reports. Precision
+                // Touchpads can report faster than Fusion renders; forcing every
+                // intermediate WM_MOUSEMOVE to be delivered creates a visible queue
+                // of stale movement that continues after the fingers have moved.
+                dwFlags = MOUSEEVENTF_MOVE,
                 dwExtraInfo = InjectedInputMarker
             }
         };
 
-        var result = SendInput(1, ref input, Marshal.SizeOf<Input>());
+        var result = SendInput(1, ref input, InputSize);
         if(result == 0) LogSendInputFailure("move the mouse");
     }
 
@@ -92,7 +94,7 @@ public class MouseOperations {
             }
         };
 
-        var result = SendInput(1, ref input, Marshal.SizeOf<Input>());
+        var result = SendInput(1, ref input, InputSize);
 
         if(result == 0) LogSendInputFailure("send a mouse button event");
     }
@@ -107,7 +109,7 @@ public class MouseOperations {
             }
         };
 
-        var result = SendInput(1, ref input, Marshal.SizeOf<Input>());
+        var result = SendInput(1, ref input, InputSize);
         if(result == 0) LogSendInputFailure("send a mouse wheel event");
     }
 

@@ -33,6 +33,7 @@ public sealed class FusionTouchpadGesture : IDisposable {
     private double _previousCenterY;
     private double _previousDistance;
     private double _wheelAccumulator;
+    private long _lastInputTick;
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern short GetAsyncKeyState(int virtualKey);
@@ -40,7 +41,7 @@ public sealed class FusionTouchpadGesture : IDisposable {
     public FusionTouchpadGesture(FusionMouseWheelHook mouseWheelHook){
         _mouseWheelHook = mouseWheelHook;
         _timeoutTimer = new Timer(
-            _ => EndCurrentGesture("gesture timeout"),
+            OnTimeoutTimer,
             null,
             Timeout.Infinite,
             Timeout.Infinite);
@@ -93,10 +94,14 @@ public sealed class FusionTouchpadGesture : IDisposable {
 
             if(!_tracking){
                 BeginTracking(first.ContactId, second.ContactId, centerX, centerY, distance);
-                RestartTimeout();
                 LogFrame(first, second, centerX, centerY, 0, 0, distance, 0, 0, 0, IsShiftPressed());
                 return;
             }
+
+            // A volatile timestamp is sufficient for the watchdog. Re-arming a
+            // System.Threading.Timer on every 100+ Hz touchpad frame needlessly
+            // contends with the timer queue and the gesture lock.
+            Volatile.Write(ref _lastInputTick, Environment.TickCount64);
 
             double deltaCenterX = centerX - _previousCenterX;
             double deltaCenterY = centerY - _previousCenterY;
@@ -157,7 +162,6 @@ public sealed class FusionTouchpadGesture : IDisposable {
             _previousCenterX = centerX;
             _previousCenterY = centerY;
             _previousDistance = distance;
-            RestartTimeout();
         }
     }
 
@@ -195,6 +199,8 @@ public sealed class FusionTouchpadGesture : IDisposable {
         _previousDistance = distance;
         _wheelAccumulator = 0;
         MouseOperations.ResetRelativeMovementRemainder();
+        Volatile.Write(ref _lastInputTick, Environment.TickCount64);
+        _timeoutTimer.Change(GestureSettings.GestureTimeoutMs, Timeout.Infinite);
         GestureDebugLogger.Log("GestureState: Idle (tracking two contacts)");
     }
 
@@ -233,6 +239,7 @@ public sealed class FusionTouchpadGesture : IDisposable {
         _tracking = false;
         _state = GestureState.Idle;
         _wheelAccumulator = 0;
+        Volatile.Write(ref _lastInputTick, 0);
         MouseOperations.ResetRelativeMovementRemainder();
     }
 
@@ -293,21 +300,31 @@ public sealed class FusionTouchpadGesture : IDisposable {
         _wheelAccumulator += deltaDistance * App.SettingsData.ZoomSensitivity * direction;
         GestureDebugLogger.Log($"Wheel accumulator: {_wheelAccumulator:F2}");
 
-        while(_wheelAccumulator >= GestureSettings.WheelStep){
-            MouseOperations.SendMouseWheel(GestureSettings.WheelDelta);
-            _wheelAccumulator -= GestureSettings.WheelStep;
-            GestureDebugLogger.Log($"Wheel delta: {GestureSettings.WheelDelta}");
-        }
+        int wheelSteps = (int) (_wheelAccumulator / GestureSettings.WheelStep);
+        if(wheelSteps == 0) return;
 
-        while(_wheelAccumulator <= -GestureSettings.WheelStep){
-            MouseOperations.SendMouseWheel(-GestureSettings.WheelDelta);
-            _wheelAccumulator += GestureSettings.WheelStep;
-            GestureDebugLogger.Log($"Wheel delta: {-GestureSettings.WheelDelta}");
-        }
+        // A fast pinch can cross several wheel steps in one HID report. Emit one
+        // proportional wheel input instead of queuing many individual events that
+        // Fusion would replay later.
+        int wheelDelta = wheelSteps * GestureSettings.WheelDelta;
+        MouseOperations.SendMouseWheel(wheelDelta);
+        _wheelAccumulator -= wheelSteps * GestureSettings.WheelStep;
+        GestureDebugLogger.Log($"Wheel delta: {wheelDelta}");
     }
 
-    private void RestartTimeout(){
-        _timeoutTimer.Change(GestureSettings.GestureTimeoutMs, Timeout.Infinite);
+    private void OnTimeoutTimer(object state){
+        lock(_stateLock){
+            if(_disposed || !_tracking) return;
+
+            long elapsed = Environment.TickCount64 - Volatile.Read(ref _lastInputTick);
+            if(elapsed >= GestureSettings.GestureTimeoutMs){
+                EndCurrentGestureCore("gesture timeout");
+                return;
+            }
+
+            int remaining = Math.Max(1, GestureSettings.GestureTimeoutMs - (int) elapsed);
+            _timeoutTimer.Change(remaining, Timeout.Infinite);
+        }
     }
 
     private static bool IsShiftPressed(){
