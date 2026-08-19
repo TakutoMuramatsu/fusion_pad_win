@@ -50,6 +50,8 @@ centralized in
   stable until the two contacts end, change identity, time out, or Fusion loses focus.
 - During a Pan/Orbit drag, pressing or releasing physical Shift immediately switches
   between Orbit and Pan without requiring the fingers to be lifted.
+- During Pan/Orbit, a click-through cursor copy remains fixed at the starting point
+  while the hidden native cursor supplies the relative movement required by Fusion.
 - Every cancellation path releases an injected middle mouse button.
 - Same-direction native touchpad wheel inertia is suppressed for a bounded quiet
   period after a two-finger gesture ends, preventing a fast Pan/Orbit release from
@@ -94,7 +96,7 @@ fusion_pad_win/
 ## Install and start with Windows
 
 The recommended distribution is the per-user installer generated at
-`dist/installer/fusion_pad_win-Setup-0.1.19-x64.exe`. It does not require
+`dist/installer/fusion_pad_win-Setup-0.1.20-x64.exe`. It does not require
 administrator privileges and installs the app under
 `%LOCALAPPDATA%\Programs\fusion_pad_win`.
 

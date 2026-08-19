@@ -18,6 +18,7 @@ public sealed class FusionTouchpadGesture : IDisposable {
     private readonly object _stateLock = new();
     private readonly Timer _timeoutTimer;
     private readonly FusionMouseWheelHook _mouseWheelHook;
+    private readonly FrozenCursorOverlay _frozenCursorOverlay;
 
     private GestureState _state = GestureState.Idle;
     private bool _tracking;
@@ -43,6 +44,7 @@ public sealed class FusionTouchpadGesture : IDisposable {
 
     public FusionTouchpadGesture(FusionMouseWheelHook mouseWheelHook){
         _mouseWheelHook = mouseWheelHook;
+        _frozenCursorOverlay = new FrozenCursorOverlay();
         _timeoutTimer = new Timer(
             OnTimeoutTimer,
             null,
@@ -137,6 +139,9 @@ public sealed class FusionTouchpadGesture : IDisposable {
             }
 
             UpdatePanOrbitMode(shiftPressed);
+            if(_state == GestureState.Pan || _state == GestureState.Orbit){
+                KeepCursorSuppressed();
+            }
 
             switch(_state){
                 case GestureState.Pan:
@@ -158,6 +163,10 @@ public sealed class FusionTouchpadGesture : IDisposable {
                 case GestureState.Zoom:
                     AccumulateZoom(deltaDistance);
                     break;
+            }
+
+            if(_state == GestureState.Pan || _state == GestureState.Orbit){
+                KeepCursorSuppressed();
             }
 
             LogFrame(first, second, centerX, centerY, deltaCenterX, deltaCenterY,
@@ -182,6 +191,7 @@ public sealed class FusionTouchpadGesture : IDisposable {
             EndCurrentGestureCore("application exit");
             _disposed = true;
             _timeoutTimer.Dispose();
+            _frozenCursorOverlay.Dispose();
         }
     }
 
@@ -274,10 +284,16 @@ public sealed class FusionTouchpadGesture : IDisposable {
     private void BeginCursorSuppression(){
         if(_cursorSuppressed || !MouseOperations.TryGetCursorPosition(out _cursorAnchor)) return;
 
+        _frozenCursorOverlay.ShowAt(_cursorAnchor);
         _cursorVisibilityAdjustments = MouseOperations.HideCursorTemporarily();
         _cursorSuppressed = true;
         GestureDebugLogger.Log(
-            $"Cursor hidden at X={_cursorAnchor.x}, Y={_cursorAnchor.y}");
+            $"Cursor visually frozen at X={_cursorAnchor.x}, Y={_cursorAnchor.y}");
+    }
+
+    private void KeepCursorSuppressed(){
+        if(!_cursorSuppressed) return;
+        MouseOperations.EnsureCursorHiddenTemporarily(ref _cursorVisibilityAdjustments);
     }
 
     private void EndCursorSuppression(){
@@ -290,6 +306,7 @@ public sealed class FusionTouchpadGesture : IDisposable {
         if(FusionDetector.IsFusionForeground()){
             MouseOperations.RestoreCursorPosition(_cursorAnchor);
         }
+        _frozenCursorOverlay.Hide();
         MouseOperations.RestoreCursorVisibility(_cursorVisibilityAdjustments);
         _cursorVisibilityAdjustments = 0;
         _cursorSuppressed = false;

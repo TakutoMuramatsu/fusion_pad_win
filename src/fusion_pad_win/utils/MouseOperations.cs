@@ -11,7 +11,9 @@ public class MouseOperations {
 
     private const int INPUT_MOUSE = 0;
     private const int MOUSEEVENTF_MOVE = 0x0001;
-    private const int MaxCursorVisibilityAdjustments = 8;
+    private const int MaxCursorVisibilityAdjustments = 32;
+    private const int TargetHiddenCursorCount = -8;
+    private const uint CURSOR_SHOWING = 0x00000001;
     public const int MOUSEEVENTF_LEFTDOWN = 0x0002;
     public const int MOUSEEVENTF_LEFTUP = 0x0004;
     public const int MOUSEEVENTF_RIGHTDOWN = 0x0008;
@@ -38,6 +40,10 @@ public class MouseOperations {
     [DllImport("user32.dll")]
     private static extern int ShowCursor([MarshalAs(UnmanagedType.Bool)] bool show);
 
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetCursorInfo(ref CursorInfo cursorInfo);
+
 
     public static IntMousePoint GetCursorPosition(){
         var gotPoint = TryGetCursorPosition(out IntMousePoint currentIntMousePoint);
@@ -55,11 +61,28 @@ public class MouseOperations {
     /// </summary>
     public static int HideCursorTemporarily(){
         int adjustmentCount = 0;
-        while(adjustmentCount < MaxCursorVisibilityAdjustments){
-            adjustmentCount++;
-            if(ShowCursor(false) < 0) break;
-        }
+        EnsureCursorHiddenTemporarily(ref adjustmentCount);
         return adjustmentCount;
+    }
+
+    /// <summary>
+    /// Fusion may make its cursor visible again when its drag cursor changes. Only
+    /// decrement the ShowCursor counter when Windows reports that it is currently
+    /// visible, and retain every adjustment so the gesture can balance it later.
+    /// </summary>
+    public static void EnsureCursorHiddenTemporarily(ref int adjustmentCount){
+        var cursorInfo = new CursorInfo{ cbSize = (uint) Marshal.SizeOf<CursorInfo>() };
+        if(!GetCursorInfo(ref cursorInfo) || (cursorInfo.flags & CURSOR_SHOWING) == 0) return;
+
+        int frameAdjustments = 0;
+        while(frameAdjustments < MaxCursorVisibilityAdjustments){
+            frameAdjustments++;
+            // Keep a small negative reserve so ordinary Fusion cursor changes do
+            // not make the moving native cursor flash back into view. Every call
+            // is still counted and balanced when the gesture ends.
+            if(ShowCursor(false) <= TargetHiddenCursorCount) break;
+        }
+        adjustmentCount += frameAdjustments;
     }
 
     public static void RestoreCursorVisibility(int adjustmentCount){
@@ -197,6 +220,14 @@ public class MouseOperations {
         public int dwFlags;
         public int time;
         public IntPtr dwExtraInfo;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct CursorInfo {
+        public uint cbSize;
+        public uint flags;
+        public IntPtr hCursor;
+        public IntMousePoint ptScreenPos;
     }
 }
 
