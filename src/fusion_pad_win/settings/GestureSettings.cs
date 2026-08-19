@@ -5,7 +5,7 @@ namespace FusionPadWin.settings;
 /// particular touchpad. Keeping them together makes that tuning deliberately small.
 /// </summary>
 public static class GestureSettings {
-    public const double DefaultPanSensitivity = 0.25;
+    public const double DefaultPanSensitivity = 0.35;
     public const double DefaultOrbitSensitivity = 0.25;
     public const double DefaultZoomSensitivity = 0.75;
 

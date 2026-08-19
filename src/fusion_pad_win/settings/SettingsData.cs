@@ -171,6 +171,18 @@ public class SettingsData{
             up.save();
         }
 
+        if(up.GestureSettingsRevision < 2){
+            // Apply the faster Pan default to existing installations only when
+            // the user is still using the previous default. Custom values stay intact.
+            if(Math.Abs(up.PanSensitivity - 0.25) < 0.0001){
+                up.PanSensitivity = GestureSettings.DefaultPanSensitivity;
+                Logger.LogStatus("Updated the default Pan sensitivity to 0.35.");
+            }
+
+            up.GestureSettingsRevision = 2;
+            up.save();
+        }
+
         if(up.SettingsVersion != CURRENT_SETTINGS_VERSION){
             DidVersionChanged = true;
             up.save();
