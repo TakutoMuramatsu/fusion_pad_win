@@ -26,12 +26,12 @@ public sealed partial class SettingsWindow {
 
     private void ConfigureTitleBarColors(){
         var titleBar = AppWindow.TitleBar;
-        titleBar.ButtonForegroundColor = Windows.UI.Color.FromArgb(255, 24, 54, 64);
-        titleBar.ButtonHoverForegroundColor = Windows.UI.Color.FromArgb(255, 24, 54, 64);
-        titleBar.ButtonHoverBackgroundColor = Windows.UI.Color.FromArgb(255, 188, 220, 229);
+        titleBar.ButtonForegroundColor = Windows.UI.Color.FromArgb(255, 38, 59, 80);
+        titleBar.ButtonHoverForegroundColor = Windows.UI.Color.FromArgb(255, 38, 59, 80);
+        titleBar.ButtonHoverBackgroundColor = Windows.UI.Color.FromArgb(255, 210, 229, 245);
         titleBar.ButtonPressedForegroundColor = Windows.UI.Color.FromArgb(255, 255, 255, 255);
-        titleBar.ButtonPressedBackgroundColor = Windows.UI.Color.FromArgb(255, 46, 115, 137);
-        titleBar.ButtonInactiveForegroundColor = Windows.UI.Color.FromArgb(255, 79, 109, 119);
+        titleBar.ButtonPressedBackgroundColor = Windows.UI.Color.FromArgb(255, 79, 126, 173);
+        titleBar.ButtonInactiveForegroundColor = Windows.UI.Color.FromArgb(255, 93, 113, 133);
     }
 
     private void NavigationView_SelectionChanged(
