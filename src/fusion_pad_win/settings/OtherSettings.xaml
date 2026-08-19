@@ -9,7 +9,7 @@
             <wuc:SettingsGroup Header="fusion_pad_win">
                 <wuc:SettingsGroup.Items>
                 <wuc:SettingsCard Header="Mac-like trackpad gestures for Autodesk Fusion on Windows."
-                                  Description="Version 0.1.11">
+                                  Description="Version 0.1.12">
                     <Image Width="48"
                            Height="48"
                            Source="/Assets/icon-52.png" />
