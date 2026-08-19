@@ -86,27 +86,27 @@ function New-FusionPadBitmap {
 
     $backgroundPath = New-RoundedRectanglePath 12 12 232 232 52
     $backgroundBrush = [System.Drawing.SolidBrush]::new(
-        [System.Drawing.ColorTranslator]::FromHtml("#102A43"))
+        [System.Drawing.ColorTranslator]::FromHtml("#148FB5"))
     $graphics.FillPath($backgroundBrush, $backgroundPath)
 
     $touchpad = New-RoundedRectanglePath 42 36 172 184 36
     $touchpadFill = [System.Drawing.SolidBrush]::new(
-        [System.Drawing.ColorTranslator]::FromHtml("#163C58"))
+        [System.Drawing.ColorTranslator]::FromHtml("#0F6F8D"))
     $graphics.FillPath($touchpadFill, $touchpad)
     $touchpadWidth = [Math]::Max(12.0, 1.25 / $scale)
-    $touchpadPen = [System.Drawing.Pen]::new([System.Drawing.ColorTranslator]::FromHtml("#F4FAFF"), [float] $touchpadWidth)
+    $touchpadPen = [System.Drawing.Pen]::new([System.Drawing.ColorTranslator]::FromHtml("#FFFFFF"), [float] $touchpadWidth)
     $touchpadPen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
     $graphics.DrawPath($touchpadPen, $touchpad)
 
     $gestureBrush = [System.Drawing.SolidBrush]::new(
-        [System.Drawing.ColorTranslator]::FromHtml("#47E0D1"))
+        [System.Drawing.ColorTranslator]::FromHtml("#7AF7E8"))
     $leftFinger = New-RoundedRectanglePath 78 76 32 62 16
     $rightFinger = New-RoundedRectanglePath 136 76 32 62 16
     $graphics.FillPath($gestureBrush, $leftFinger)
     $graphics.FillPath($gestureBrush, $rightFinger)
 
     $arrowWidth = [Math]::Max(13.0, 1.2 / $scale)
-    $arrowPen = [System.Drawing.Pen]::new([System.Drawing.ColorTranslator]::FromHtml("#47E0D1"), [float] $arrowWidth)
+    $arrowPen = [System.Drawing.Pen]::new([System.Drawing.ColorTranslator]::FromHtml("#7AF7E8"), [float] $arrowWidth)
     $arrowPen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
     $arrowPen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
     $arrowPen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
