@@ -11,6 +11,7 @@ public class MouseOperations {
 
     private const int INPUT_MOUSE = 0;
     private const int MOUSEEVENTF_MOVE = 0x0001;
+    private const int MaxCursorVisibilityAdjustments = 8;
     public const int MOUSEEVENTF_LEFTDOWN = 0x0002;
     public const int MOUSEEVENTF_LEFTUP = 0x0004;
     public const int MOUSEEVENTF_RIGHTDOWN = 0x0008;
@@ -30,12 +31,47 @@ public class MouseOperations {
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetCursorPos(out IntMousePoint lpFIntMousePoint);
 
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetCursorPos(int x, int y);
+
+    [DllImport("user32.dll")]
+    private static extern int ShowCursor([MarshalAs(UnmanagedType.Bool)] bool show);
+
 
     public static IntMousePoint GetCursorPosition(){
-        IntMousePoint currentIntMousePoint;
-        var gotPoint = GetCursorPos(out currentIntMousePoint);
+        var gotPoint = TryGetCursorPosition(out IntMousePoint currentIntMousePoint);
         if(!gotPoint) currentIntMousePoint = new IntMousePoint(0, 0);
         return currentIntMousePoint;
+    }
+
+    public static bool TryGetCursorPosition(out IntMousePoint point){
+        return GetCursorPos(out point);
+    }
+
+    /// <summary>
+    /// Hides the shared cursor while preserving the exact ShowCursor counter so it
+    /// can be restored without disturbing visibility requested by another app.
+    /// </summary>
+    public static int HideCursorTemporarily(){
+        int adjustmentCount = 0;
+        while(adjustmentCount < MaxCursorVisibilityAdjustments){
+            adjustmentCount++;
+            if(ShowCursor(false) < 0) break;
+        }
+        return adjustmentCount;
+    }
+
+    public static void RestoreCursorVisibility(int adjustmentCount){
+        for(int index = 0; index < adjustmentCount; index++){
+            ShowCursor(true);
+        }
+    }
+
+    public static void RestoreCursorPosition(IntMousePoint point){
+        if(SetCursorPos(point.x, point.y)) return;
+        Logger.LogCritical(
+            $"SetCursorPos failed to restore the cursor position. Win32 error: {Marshal.GetLastWin32Error()}.");
     }
 
     public static void ShiftCursorPosition(float x, float y){

@@ -22,7 +22,10 @@ public sealed class FusionTouchpadGesture : IDisposable {
     private GestureState _state = GestureState.Idle;
     private bool _tracking;
     private bool _middleButtonDown;
+    private bool _cursorSuppressed;
     private bool _disposed;
+    private int _cursorVisibilityAdjustments;
+    private IntMousePoint _cursorAnchor;
     private int _reportedGestureTimeout;
     private int _firstContactId;
     private int _secondContactId;
@@ -126,6 +129,7 @@ public sealed class FusionTouchpadGesture : IDisposable {
                     Logger.LogDiagnostic("Gesture started: Zoom");
                 } else if(totalTranslation >= GestureSettings.GestureStartThreshold){
                     _state = shiftPressed ? GestureState.Orbit : GestureState.Pan;
+                    BeginCursorSuppression();
                     PressMiddleButton();
                     GestureDebugLogger.Log($"GestureState: {_state}");
                     Logger.LogDiagnostic($"Gesture started: {_state}");
@@ -230,6 +234,7 @@ public sealed class FusionTouchpadGesture : IDisposable {
         }
 
         ReleaseMiddleButton();
+        EndCursorSuppression();
 
         if(_tracking || _state != GestureState.Idle){
             GestureDebugLogger.Log($"Gesture ended: {reason}");
@@ -264,6 +269,31 @@ public sealed class FusionTouchpadGesture : IDisposable {
         MouseOperations.MouseClick(MouseOperations.MOUSEEVENTF_MIDDLEUP);
         _middleButtonDown = false;
         GestureDebugLogger.Log("MMB UP");
+    }
+
+    private void BeginCursorSuppression(){
+        if(_cursorSuppressed || !MouseOperations.TryGetCursorPosition(out _cursorAnchor)) return;
+
+        _cursorVisibilityAdjustments = MouseOperations.HideCursorTemporarily();
+        _cursorSuppressed = true;
+        GestureDebugLogger.Log(
+            $"Cursor hidden at X={_cursorAnchor.x}, Y={_cursorAnchor.y}");
+    }
+
+    private void EndCursorSuppression(){
+        if(!_cursorSuppressed) return;
+
+        // MMB is already up here, so restoring the screen position cannot produce
+        // an inverse Pan/Orbit movement in Fusion. Never move the cursor after an
+        // Alt+Tab or other foreground change; fusion_pad_win must not inject
+        // movement into another application.
+        if(FusionDetector.IsFusionForeground()){
+            MouseOperations.RestoreCursorPosition(_cursorAnchor);
+        }
+        MouseOperations.RestoreCursorVisibility(_cursorVisibilityAdjustments);
+        _cursorVisibilityAdjustments = 0;
+        _cursorSuppressed = false;
+        GestureDebugLogger.Log("Cursor position and visibility restored");
     }
 
     private void UpdatePanOrbitMode(bool shiftPressed){
