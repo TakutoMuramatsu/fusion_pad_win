@@ -5,7 +5,8 @@
     Title="fusion_pad_win 設定"
     Closed="Window_Closed">
 
-    <Grid>
+    <Grid Background="{ThemeResource FusionPadWindowBackgroundBrush}"
+          RequestedTheme="Light">
         <Grid.RowDefinitions>
             <RowDefinition Height="44" />
             <RowDefinition Height="*" />
@@ -13,7 +14,7 @@
 
         <Grid x:Name="TitleBar"
               Grid.Row="0"
-              Background="{ThemeResource SolidBackgroundFillColorBaseBrush}">
+              Background="{ThemeResource FusionPadTitleBarBrush}">
             <StackPanel Margin="12,0,0,0"
                         Orientation="Horizontal"
                         Spacing="10">
@@ -24,6 +25,7 @@
                 <TextBlock Text="fusion_pad_win"
                            FontSize="14"
                            FontWeight="SemiBold"
+                           Foreground="{ThemeResource FusionPadTextPrimaryBrush}"
                            VerticalAlignment="Center" />
             </StackPanel>
         </Grid>
@@ -31,7 +33,7 @@
         <NavigationView x:Name="NavigationView"
                         Grid.Row="1"
                         AlwaysShowHeader="True"
-                        Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+                        Background="{ThemeResource FusionPadContentBackgroundBrush}"
                         ExpandedModeThresholdWidth="400"
                         IsBackButtonVisible="Collapsed"
                         IsPaneToggleButtonVisible="False"
@@ -47,6 +49,7 @@
             <NavigationView.PaneHeader>
                 <TextBlock Margin="16,16,0,12"
                            Text="設定"
+                           Foreground="{ThemeResource FusionPadTextPrimaryBrush}"
                            Style="{ThemeResource TitleTextBlockStyle}" />
             </NavigationView.PaneHeader>
 
@@ -98,7 +101,8 @@
                 </NavigationViewItem>
             </NavigationView.FooterMenuItems>
 
-            <Frame x:Name="ContentFrame" />
+            <Frame x:Name="ContentFrame"
+                   Background="{ThemeResource FusionPadContentBackgroundBrush}" />
         </NavigationView>
     </Grid>
 </Window>

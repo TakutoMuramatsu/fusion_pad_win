@@ -19,8 +19,19 @@ public sealed partial class SettingsWindow {
 
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleBar);
+        ConfigureTitleBarColors();
 
         NavigationView.SelectedItem = openApplicationSettings ? ApplicationSettings : FusionSetup;
+    }
+
+    private void ConfigureTitleBarColors(){
+        var titleBar = AppWindow.TitleBar;
+        titleBar.ButtonForegroundColor = Windows.UI.Color.FromArgb(255, 24, 54, 64);
+        titleBar.ButtonHoverForegroundColor = Windows.UI.Color.FromArgb(255, 24, 54, 64);
+        titleBar.ButtonHoverBackgroundColor = Windows.UI.Color.FromArgb(255, 188, 220, 229);
+        titleBar.ButtonPressedForegroundColor = Windows.UI.Color.FromArgb(255, 255, 255, 255);
+        titleBar.ButtonPressedBackgroundColor = Windows.UI.Color.FromArgb(255, 46, 115, 137);
+        titleBar.ButtonInactiveForegroundColor = Windows.UI.Color.FromArgb(255, 79, 109, 119);
     }
 
     private void NavigationView_SelectionChanged(
