@@ -35,7 +35,8 @@ public sealed class FusionMouseWheelHook : IDisposable {
     private long _suppressUntilTick;
     private long _verticalInertiaTailUntilTick;
     private long _horizontalInertiaTailUntilTick;
-    private long _inertiaTailMaximumTick;
+    private long _verticalInertiaTailMaximumTick;
+    private long _horizontalInertiaTailMaximumTick;
     private long _lastNativeVerticalWheelTick;
     private long _lastNativeHorizontalWheelTick;
     private int _lastNativeVerticalWheelDirection;
@@ -88,10 +89,9 @@ public sealed class FusionMouseWheelHook : IDisposable {
         Volatile.Write(ref _gestureActive, 1);
     }
 
-    public void EndGesture(bool suppressInertiaTail = false){
-        Volatile.Write(ref _gestureActive, 0);
-        Volatile.Write(ref _suppressUntilTick, 0);
-
+    public void EndGesture(
+        bool suppressInertiaTail = false,
+        bool expectHorizontalInertia = false){
         long now = Environment.TickCount64;
         int inertiaTailAxes = 0;
         if(Volatile.Read(ref _lastNativeVerticalWheelTick) > 0){
@@ -100,28 +100,48 @@ public sealed class FusionMouseWheelHook : IDisposable {
         if(Volatile.Read(ref _lastNativeHorizontalWheelTick) > 0){
             inertiaTailAxes |= HorizontalWheelAxis;
         }
+        if(expectHorizontalInertia){
+            // Some Precision Touchpads emit their first WM_MOUSEHWHEEL only after
+            // the HID contacts have disappeared. Arm a short learning window so
+            // that first post-release event does not leak into Fusion.
+            inertiaTailAxes |= HorizontalWheelAxis;
+        }
         bool canSuppressTail = suppressInertiaTail &&
                                inertiaTailAxes != 0 &&
                                Volatile.Read(ref _fusionWindow) != IntPtr.Zero;
 
         if(canSuppressTail){
             Volatile.Write(
-                ref _inertiaTailMaximumTick,
+                ref _verticalInertiaTailMaximumTick,
                 now + GestureSettings.NativeWheelInertiaMaximumWindowMs);
-            long initialTailUntil = now + GestureSettings.NativeWheelInertiaInitialWindowMs;
             Volatile.Write(
                 ref _verticalInertiaTailUntilTick,
-                (inertiaTailAxes & VerticalWheelAxis) != 0 ? initialTailUntil : 0);
+                (inertiaTailAxes & VerticalWheelAxis) != 0
+                    ? now + GestureSettings.NativeWheelInertiaInitialWindowMs
+                    : 0);
+            Volatile.Write(
+                ref _horizontalInertiaTailMaximumTick,
+                now + GestureSettings.NativeHorizontalInertiaMaximumWindowMs);
             Volatile.Write(
                 ref _horizontalInertiaTailUntilTick,
-                (inertiaTailAxes & HorizontalWheelAxis) != 0 ? initialTailUntil : 0);
+                (inertiaTailAxes & HorizontalWheelAxis) != 0
+                    ? now + GestureSettings.NativeHorizontalInertiaInitialWindowMs
+                    : 0);
 
             // Publish the bit mask last so the hook cannot observe a newly armed
             // axis before its timing fields have been initialized.
             Volatile.Write(ref _inertiaTailAxes, inertiaTailAxes);
+            // Keep active suppression enabled until the tail is fully published.
+            // Otherwise a wheel message arriving at the exact contact-release
+            // boundary can slip through between the two modes.
+            Volatile.Write(ref _gestureActive, 0);
+            Volatile.Write(ref _suppressUntilTick, 0);
             GestureDebugLogger.Log(
-                $"Native wheel inertia suppression armed: axes={inertiaTailAxes}");
+                $"Native wheel inertia suppression armed: axes={inertiaTailAxes}, " +
+                $"expectedHorizontal={expectHorizontalInertia}");
         } else{
+            Volatile.Write(ref _gestureActive, 0);
+            Volatile.Write(ref _suppressUntilTick, 0);
             CancelInertiaTail();
             ReportAndResetBlockedEvents();
         }
@@ -245,7 +265,9 @@ public sealed class FusionMouseWheelHook : IDisposable {
         long tailUntil = message == WM_MOUSEWHEEL
             ? Volatile.Read(ref _verticalInertiaTailUntilTick)
             : Volatile.Read(ref _horizontalInertiaTailUntilTick);
-        long maximumTick = Volatile.Read(ref _inertiaTailMaximumTick);
+        long maximumTick = message == WM_MOUSEWHEEL
+            ? Volatile.Read(ref _verticalInertiaTailMaximumTick)
+            : Volatile.Read(ref _horizontalInertiaTailMaximumTick);
         if(now > tailUntil || now > maximumTick){
             CancelInertiaAxis(axis);
             return false;
@@ -258,6 +280,17 @@ public sealed class FusionMouseWheelHook : IDisposable {
         int expectedDirection = message == WM_MOUSEWHEEL
             ? Volatile.Read(ref _lastNativeVerticalWheelDirection)
             : Volatile.Read(ref _lastNativeHorizontalWheelDirection);
+        bool learningDeferredHorizontalSequence = axis == HorizontalWheelAxis &&
+                                                  lastAxisTick == 0 &&
+                                                  expectedDirection == 0;
+        if(learningDeferredHorizontalSequence && direction != 0){
+            RecordNativeWheel(message, mouseData, now);
+            ExtendInertiaTail(message, maximumTick, now);
+            GestureDebugLogger.Log(
+                $"Deferred horizontal inertia captured: direction={direction}");
+            return true;
+        }
+
         bool matchesTouchpadSequence = direction != 0 &&
                                        direction == expectedDirection &&
                                        lastAxisTick > 0;
@@ -270,15 +303,28 @@ public sealed class FusionMouseWheelHook : IDisposable {
         }
 
         RecordNativeWheel(message, mouseData, now);
-        long extendedUntil = Math.Min(
-            maximumTick,
-            now + GestureSettings.NativeWheelInertiaQuietWindowMs);
+        ExtendInertiaTail(message, maximumTick, now);
+        return true;
+    }
+
+    private void ExtendInertiaTail(uint message, long maximumTick, long now){
+        int quietWindowMs = message == WM_MOUSEWHEEL
+            ? GestureSettings.NativeWheelInertiaQuietWindowMs
+            : GestureSettings.NativeHorizontalInertiaQuietWindowMs;
+        long currentUntil = message == WM_MOUSEWHEEL
+            ? Volatile.Read(ref _verticalInertiaTailUntilTick)
+            : Volatile.Read(ref _horizontalInertiaTailUntilTick);
+        // An event near the beginning of the initial grace window must not shorten
+        // that window. This was especially visible for lower-cadence WM_MOUSEHWHEEL
+        // momentum, whose next event could otherwise escape after only 110 ms.
+        long extendedUntil = Math.Max(
+            currentUntil,
+            Math.Min(maximumTick, now + quietWindowMs));
         if(message == WM_MOUSEWHEEL){
             Volatile.Write(ref _verticalInertiaTailUntilTick, extendedUntil);
         } else{
             Volatile.Write(ref _horizontalInertiaTailUntilTick, extendedUntil);
         }
-        return true;
     }
 
     private void CancelInertiaAxis(int axis){
@@ -297,6 +343,13 @@ public sealed class FusionMouseWheelHook : IDisposable {
             if(remainingAxes == 0 && Volatile.Read(ref _gestureActive) == 0){
                 Volatile.Write(ref _fusionWindow, IntPtr.Zero);
             }
+            if(axis == VerticalWheelAxis){
+                Volatile.Write(ref _verticalInertiaTailUntilTick, 0);
+                Volatile.Write(ref _verticalInertiaTailMaximumTick, 0);
+            } else{
+                Volatile.Write(ref _horizontalInertiaTailUntilTick, 0);
+                Volatile.Write(ref _horizontalInertiaTailMaximumTick, 0);
+            }
             return;
         }
     }
@@ -305,7 +358,8 @@ public sealed class FusionMouseWheelHook : IDisposable {
         Volatile.Write(ref _inertiaTailAxes, 0);
         Volatile.Write(ref _verticalInertiaTailUntilTick, 0);
         Volatile.Write(ref _horizontalInertiaTailUntilTick, 0);
-        Volatile.Write(ref _inertiaTailMaximumTick, 0);
+        Volatile.Write(ref _verticalInertiaTailMaximumTick, 0);
+        Volatile.Write(ref _horizontalInertiaTailMaximumTick, 0);
         if(Volatile.Read(ref _gestureActive) == 0){
             Volatile.Write(ref _fusionWindow, IntPtr.Zero);
         }

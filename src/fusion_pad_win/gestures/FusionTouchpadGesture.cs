@@ -229,9 +229,14 @@ public sealed class FusionTouchpadGesture : IDisposable {
                                  _state != GestureState.Idle ||
                                  _middleButtonDown;
         bool naturalContactEnding = IsNaturalContactEnding(reason);
+        bool horizontalPanOrOrbitEnding =
+            naturalContactEnding &&
+            (_state == GestureState.Pan || _state == GestureState.Orbit) &&
+            IsPredominantlyHorizontalTranslation();
         if(hadTrackedGesture){
             _mouseWheelHook.EndGesture(
-                _state != GestureState.Idle && naturalContactEnding);
+                _state != GestureState.Idle && naturalContactEnding,
+                horizontalPanOrOrbitEnding);
         } else if(!naturalContactEnding){
             // Repeated one-finger/released frames must not cancel an already armed
             // inertia tail, but focus loss and shutdown must always clear it.
@@ -263,6 +268,19 @@ public sealed class FusionTouchpadGesture : IDisposable {
                reason == "gesture timeout" ||
                reason == "input gap exceeded gesture timeout" ||
                reason == "contact identity changed";
+    }
+
+    private bool IsPredominantlyHorizontalTranslation(){
+        double horizontalTravel = Math.Abs(_previousCenterX - _startCenterX);
+        double verticalTravel = Math.Abs(_previousCenterY - _startCenterY);
+        bool horizontal = horizontalTravel >= GestureSettings.GestureStartThreshold &&
+                          horizontalTravel >= verticalTravel *
+                          GestureSettings.NativeHorizontalInertiaDominanceRatio;
+        if(horizontal){
+            GestureDebugLogger.Log(
+                $"Horizontal inertia expected: X={horizontalTravel:F2}, Y={verticalTravel:F2}");
+        }
+        return horizontal;
     }
 
     private void PressMiddleButton(){

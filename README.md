@@ -96,7 +96,7 @@ fusion_pad_win/
 ## Install and start with Windows
 
 The recommended distribution is the per-user installer generated at
-`dist/installer/fusion_pad_win-Setup-0.1.21-x64.exe`. It does not require
+`dist/installer/fusion_pad_win-Setup-0.1.22-x64.exe`. It does not require
 administrator privileges and installs the app under
 `%LOCALAPPDATA%\Programs\fusion_pad_win`.
 

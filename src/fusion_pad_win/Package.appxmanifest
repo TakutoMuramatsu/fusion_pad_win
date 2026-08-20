@@ -12,7 +12,7 @@
     <Identity
             Name="TakutoMuramatsu.fusion_pad_win"
             Publisher="CN=Takuto Muramatsu"
-            Version="0.1.21.0"/>
+            Version="0.1.22.0"/>
 
     <mp:PhoneIdentity PhoneProductId="c9b9ff1d-920c-45c7-99c8-3e98f838bef5"
                       PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
