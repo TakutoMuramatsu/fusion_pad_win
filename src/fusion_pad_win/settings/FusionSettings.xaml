@@ -1,58 +1,176 @@
 <Page
     x:Class="FusionPadWin.settings.FusionSettings"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:wuc="using:WinUICommunity">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="28,0,28,32" Spacing="16">
-            <TextBlock Text="最初に Autodesk Fusion 側を次のように設定してください。"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                       TextWrapping="Wrap" />
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled"
+                  HorizontalContentAlignment="Stretch">
+        <StackPanel Margin="32,26,32,36"
+                    MaxWidth="820"
+                    HorizontalAlignment="Stretch"
+                    Spacing="24">
+            <StackPanel Spacing="5">
+                <TextBlock Text="Fusion の設定"
+                           Style="{ThemeResource FusionPadPageTitleStyle}" />
+                <TextBlock Text="Fusion 側で最初に1度だけ設定してください。"
+                           Style="{ThemeResource FusionPadPageSubtitleStyle}" />
+            </StackPanel>
 
-            <InfoBar Title="Fusion が前面にあるときだけ有効です"
-                     Message="Chrome、Explorer、その他のアプリでは、Windows 標準のタッチパッド操作をそのまま使用できます。"
-                     IsClosable="False"
-                     IsOpen="True"
-                     Severity="Informational" />
+            <Border Style="{ThemeResource FusionPadSubtleCardStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="24" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="&#xE946;"
+                              FontSize="16"
+                              Foreground="{ThemeResource FusionPadAccentBrush}"
+                              VerticalAlignment="Top" />
+                    <StackPanel Grid.Column="1" Spacing="2">
+                        <TextBlock Text="Fusion が前面にあるときだけ有効"
+                                   Style="{ThemeResource FusionPadSettingTitleStyle}" />
+                        <TextBlock Text="他のアプリではWindows標準のタッチパッド操作をそのまま使用できます。"
+                                   Style="{ThemeResource FusionPadSettingDescriptionStyle}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
 
-            <wuc:SettingsGroup Header="Fusion の初期設定">
-                <wuc:SettingsGroup.Items>
-                <wuc:SettingsCard Header="1. 環境設定を開く"
-                                  Description="Fusion の右上にあるプロフィールメニューから［基本設定］を開き、［一般］を選択します。">
-                    <FontIcon Glyph="&#xE713;" />
-                </wuc:SettingsCard>
-                <wuc:SettingsCard Header="2. パン、ズーム、オービットのショートカット"
-                                  Description="プリセットを［Fusion］に設定します。">
-                    <TextBlock Text="Fusion"
-                               FontWeight="SemiBold"
-                               Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                </wuc:SettingsCard>
-                <wuc:SettingsCard Header="3. Windows タッチパッドジェスチャー"
-                                  Description="［Windows タッチパッドをジェスチャーに使用］をオフにします。">
-                    <ToggleSwitch IsOn="False"
-                                  IsEnabled="False"
-                                  OffContent="オフ" />
-                </wuc:SettingsCard>
-                </wuc:SettingsGroup.Items>
-            </wuc:SettingsGroup>
+            <StackPanel Spacing="10">
+                <TextBlock Text="初期設定"
+                           Style="{ThemeResource FusionPadSectionTitleStyle}" />
+                <Border Style="{ThemeResource FusionPadCardStyle}" Padding="0">
+                    <StackPanel>
+                        <Grid Padding="18,14" ColumnSpacing="14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="30" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="28" Height="28" CornerRadius="14"
+                                    Background="{ThemeResource FusionPadAccentSoftBrush}">
+                                <TextBlock Text="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           FontWeight="SemiBold" Foreground="{ThemeResource FusionPadAccentBrush}" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="2">
+                                <TextBlock Text="環境設定を開く"
+                                           Style="{ThemeResource FusionPadSettingTitleStyle}" />
+                                <TextBlock Text="プロフィールメニュー →［基本設定］→［一般］"
+                                           Style="{ThemeResource FusionPadSettingDescriptionStyle}" />
+                            </StackPanel>
+                            <FontIcon Grid.Column="2" Glyph="&#xE713;" FontSize="18"
+                                      Foreground="{ThemeResource FusionPadTextSecondaryBrush}"
+                                      VerticalAlignment="Center" />
+                        </Grid>
+                        <Border Height="1" Margin="62,0,0,0" Background="{ThemeResource FusionPadDividerBrush}" />
+                        <Grid Padding="18,14" ColumnSpacing="14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="30" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="28" Height="28" CornerRadius="14"
+                                    Background="{ThemeResource FusionPadAccentSoftBrush}">
+                                <TextBlock Text="2" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           FontWeight="SemiBold" Foreground="{ThemeResource FusionPadAccentBrush}" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="2">
+                                <TextBlock Text="ナビゲーションのプリセット"
+                                           Style="{ThemeResource FusionPadSettingTitleStyle}" />
+                                <TextBlock Text="［パン、ズーム、オービットのショートカット］を変更"
+                                           Style="{ThemeResource FusionPadSettingDescriptionStyle}" />
+                            </StackPanel>
+                            <Border Grid.Column="2" Padding="10,4" CornerRadius="12"
+                                    Background="{ThemeResource FusionPadAccentSoftBrush}"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="Fusion" FontWeight="SemiBold"
+                                           Foreground="{ThemeResource FusionPadAccentBrush}" />
+                            </Border>
+                        </Grid>
+                        <Border Height="1" Margin="62,0,0,0" Background="{ThemeResource FusionPadDividerBrush}" />
+                        <Grid Padding="18,14" ColumnSpacing="14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="30" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="28" Height="28" CornerRadius="14"
+                                    Background="{ThemeResource FusionPadAccentSoftBrush}">
+                                <TextBlock Text="3" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           FontWeight="SemiBold" Foreground="{ThemeResource FusionPadAccentBrush}" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="2">
+                                <TextBlock Text="Windowsタッチパッドジェスチャー"
+                                           Style="{ThemeResource FusionPadSettingTitleStyle}" />
+                                <TextBlock Text="［Windows タッチパッドをジェスチャーに使用］を無効化"
+                                           Style="{ThemeResource FusionPadSettingDescriptionStyle}" />
+                            </StackPanel>
+                            <Border Grid.Column="2" Padding="10,4" CornerRadius="12"
+                                    Background="{ThemeResource FusionPadSubtleBrush}"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="オフ" FontWeight="SemiBold"
+                                           Foreground="{ThemeResource FusionPadTextSecondaryBrush}" />
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
 
-            <wuc:SettingsGroup Header="操作方法">
-                <wuc:SettingsGroup.Items>
-                <wuc:SettingsCard Header="2本指で移動"
-                                  Description="ビューをパンします（中央ボタンドラッグ）。">
-                    <TextBlock Text="パン" FontWeight="SemiBold" />
-                </wuc:SettingsCard>
-                <wuc:SettingsCard Header="Shift + 2本指で移動"
-                                  Description="ビューをオービットします（Shift + 中央ボタンドラッグ）。操作中でも Shift のオン／オフを切り替えられます。">
-                    <TextBlock Text="オービット" FontWeight="SemiBold" />
-                </wuc:SettingsCard>
-                <wuc:SettingsCard Header="2本指でピンチ"
-                                  Description="ビューを拡大・縮小します（マウスホイール）。">
-                    <TextBlock Text="ズーム" FontWeight="SemiBold" />
-                </wuc:SettingsCard>
-                </wuc:SettingsGroup.Items>
-            </wuc:SettingsGroup>
+            <StackPanel Spacing="10">
+                <TextBlock Text="操作方法"
+                           Style="{ThemeResource FusionPadSectionTitleStyle}" />
+                <Border Style="{ThemeResource FusionPadCardStyle}" Padding="0">
+                    <StackPanel>
+                        <Grid Padding="18,13" ColumnSpacing="14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="32" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon Glyph="&#xE8B0;" FontSize="17"
+                                      Foreground="{ThemeResource FusionPadAccentBrush}"
+                                      VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Spacing="1">
+                                <TextBlock Text="2本指で移動" Style="{ThemeResource FusionPadSettingTitleStyle}" />
+                                <TextBlock Text="モデルを平行移動" Style="{ThemeResource FusionPadSettingDescriptionStyle}" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="2" Text="パン" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </Grid>
+                        <Border Height="1" Margin="64,0,0,0" Background="{ThemeResource FusionPadDividerBrush}" />
+                        <Grid Padding="18,13" ColumnSpacing="14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="32" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon Glyph="&#xE7C9;" FontSize="17"
+                                      Foreground="{ThemeResource FusionPadAccentBrush}"
+                                      VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Spacing="1">
+                                <TextBlock Text="Shift + 2本指で移動" Style="{ThemeResource FusionPadSettingTitleStyle}" />
+                                <TextBlock Text="操作中でもShiftで切り替え可能" Style="{ThemeResource FusionPadSettingDescriptionStyle}" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="2" Text="オービット" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </Grid>
+                        <Border Height="1" Margin="64,0,0,0" Background="{ThemeResource FusionPadDividerBrush}" />
+                        <Grid Padding="18,13" ColumnSpacing="14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="32" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon Glyph="&#xE71E;" FontSize="17"
+                                      Foreground="{ThemeResource FusionPadAccentBrush}"
+                                      VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Spacing="1">
+                                <TextBlock Text="2本指でピンチ" Style="{ThemeResource FusionPadSettingTitleStyle}" />
+                                <TextBlock Text="滑らかに拡大・縮小" Style="{ThemeResource FusionPadSettingDescriptionStyle}" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="2" Text="ズーム" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </Page>

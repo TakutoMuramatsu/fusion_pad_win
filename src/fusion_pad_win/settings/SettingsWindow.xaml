@@ -8,14 +8,14 @@
     <Grid Background="{ThemeResource FusionPadWindowBackgroundBrush}"
           RequestedTheme="Light">
         <Grid.RowDefinitions>
-            <RowDefinition Height="44" />
+            <RowDefinition Height="48" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <Grid x:Name="TitleBar"
               Grid.Row="0"
               Background="{ThemeResource FusionPadTitleBarBrush}">
-            <StackPanel Margin="12,0,0,0"
+            <StackPanel Margin="14,0,0,0"
                         Orientation="Horizontal"
                         Spacing="10">
                 <Image Width="24"
@@ -23,85 +23,69 @@
                        Source="/Assets/icon-52.png"
                        VerticalAlignment="Center" />
                 <TextBlock Text="fusion_pad_win"
-                           FontSize="14"
+                           FontSize="13"
                            FontWeight="SemiBold"
                            Foreground="{ThemeResource FusionPadTextPrimaryBrush}"
                            VerticalAlignment="Center" />
             </StackPanel>
+            <Border VerticalAlignment="Bottom"
+                    Height="1"
+                    Background="{ThemeResource FusionPadCardBorderBrush}" />
         </Grid>
 
         <NavigationView x:Name="NavigationView"
                         Grid.Row="1"
-                        AlwaysShowHeader="True"
+                        AlwaysShowHeader="False"
                         Background="{ThemeResource FusionPadContentBackgroundBrush}"
-                        ExpandedModeThresholdWidth="400"
+                        CompactModeThresholdWidth="0"
+                        ExpandedModeThresholdWidth="0"
                         IsBackButtonVisible="Collapsed"
+                        IsPaneOpen="True"
                         IsPaneToggleButtonVisible="False"
                         IsSettingsVisible="False"
-                        OpenPaneLength="230"
+                        OpenPaneLength="200"
                         PaneDisplayMode="Left"
                         SelectionChanged="NavigationView_SelectionChanged">
 
-            <NavigationView.Resources>
-                <Thickness x:Key="NavigationViewHeaderMargin">28,24,0,16</Thickness>
-            </NavigationView.Resources>
-
             <NavigationView.PaneHeader>
-                <TextBlock Margin="16,16,0,12"
-                           Text="設定"
-                           Foreground="{ThemeResource FusionPadTextPrimaryBrush}"
-                           Style="{ThemeResource TitleTextBlockStyle}" />
+                <StackPanel Margin="16,16,12,12" Spacing="2">
+                    <TextBlock Text="設定"
+                               FontSize="18"
+                               FontWeight="SemiBold"
+                               Foreground="{ThemeResource FusionPadTextPrimaryBrush}" />
+                    <TextBlock Text="Fusion の操作を調整"
+                               FontSize="11.5"
+                               Foreground="{ThemeResource FusionPadTextSecondaryBrush}" />
+                </StackPanel>
             </NavigationView.PaneHeader>
 
             <NavigationView.MenuItems>
-                <NavigationViewItem x:Name="FusionSetup"
-                                    Content="Fusion の設定"
-                                    Tag="FusionSetup">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE946;" />
-                    </NavigationViewItem.Icon>
+                <NavigationViewItem x:Name="FusionSetup" Content="Fusion の設定" Tag="FusionSetup">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE713;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem x:Name="Touchpad"
-                                    Content="タッチパッド"
-                                    Tag="Touchpad">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xEFA5;" />
-                    </NavigationViewItem.Icon>
+                <NavigationViewItem x:Name="Touchpad" Content="タッチパッド" Tag="Touchpad">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xEFA5;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem x:Name="ApplicationSettings"
-                                    Content="アプリ"
-                                    Tag="ApplicationSettings">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE713;" />
-                    </NavigationViewItem.Icon>
+                <NavigationViewItem x:Name="ApplicationSettings" Content="アプリ" Tag="ApplicationSettings">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE770;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem x:Name="Logs"
-                                    Content="ログ"
-                                    Tag="Logs">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE9D9;" />
-                    </NavigationViewItem.Icon>
+                <NavigationViewItem x:Name="Logs" Content="ログ" Tag="Logs">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE9D9;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
 
             <NavigationView.FooterMenuItems>
-                <NavigationViewItem x:Name="About"
-                                    Content="About"
-                                    Tag="About">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE946;" />
-                    </NavigationViewItem.Icon>
+                <NavigationViewItem x:Name="About" Content="About" Tag="About">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE946;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem x:Name="Licenses"
-                                    Content="ライセンス"
-                                    Tag="Licenses">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE8A5;" />
-                    </NavigationViewItem.Icon>
+                <NavigationViewItem x:Name="Licenses" Content="ライセンス" Tag="Licenses">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE8A5;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.FooterMenuItems>
 
             <Frame x:Name="ContentFrame"
+                   HorizontalContentAlignment="Stretch"
+                   VerticalContentAlignment="Stretch"
                    Background="{ThemeResource FusionPadContentBackgroundBrush}" />
         </NavigationView>
     </Grid>

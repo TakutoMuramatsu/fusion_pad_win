@@ -20,8 +20,8 @@
     <RepositoryType>git</RepositoryType>
     <PackageTags>touchpad;fusion;navigation;gesture</PackageTags>
     <NeutralLanguage>en</NeutralLanguage>
-    <Version>0.1.20</Version>
-    <AssemblyVersion>0.1.20.0</AssemblyVersion>
+    <Version>0.1.21</Version>
+    <AssemblyVersion>0.1.21.0</AssemblyVersion>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Title>fusion_pad_win</Title>
     <DisplayName>fusion_pad_win</DisplayName>

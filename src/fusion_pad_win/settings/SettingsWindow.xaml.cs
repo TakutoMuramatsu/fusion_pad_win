@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using Windows.Graphics;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using FusionPadWin.utils;
+using WinRT.Interop;
 
 namespace FusionPadWin.settings;
 
@@ -15,13 +18,37 @@ public sealed partial class SettingsWindow {
         Logger.Log("Starting SettingsWindow...");
 
         InitializeComponent();
-        AppWindow.Resize(new SizeInt32(1080, 760));
+        ResizeForCurrentDisplay();
 
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleBar);
         ConfigureTitleBarColors();
 
         NavigationView.SelectedItem = openApplicationSettings ? ApplicationSettings : FusionSetup;
+    }
+
+    private void ResizeForCurrentDisplay(){
+        const double desiredWidthDip = 1060;
+        const double desiredHeightDip = 720;
+        const int workAreaMargin = 48;
+
+        IntPtr windowHandle = WindowNative.GetWindowHandle(this);
+        double scale = Math.Max(1.0, GetDpiForWindow(windowHandle) / 96.0);
+        DisplayArea displayArea = DisplayArea.GetFromWindowId(
+            AppWindow.Id,
+            DisplayAreaFallback.Primary);
+        RectInt32 workArea = displayArea.WorkArea;
+
+        int width = Math.Min(
+            (int) Math.Round(desiredWidthDip * scale),
+            Math.Max(640, workArea.Width - workAreaMargin));
+        int height = Math.Min(
+            (int) Math.Round(desiredHeightDip * scale),
+            Math.Max(560, workArea.Height - workAreaMargin));
+        int x = workArea.X + Math.Max(0, (workArea.Width - width) / 2);
+        int y = workArea.Y + Math.Max(0, (workArea.Height - height) / 2);
+
+        AppWindow.MoveAndResize(new RectInt32(x, y, width, height));
     }
 
     private void ConfigureTitleBarColors(){
@@ -38,22 +65,16 @@ public sealed partial class SettingsWindow {
         NavigationView sender,
         NavigationViewSelectionChangedEventArgs e){
         if(ReferenceEquals(e.SelectedItem, FusionSetup)){
-            sender.Header = "Fusion の設定";
             ContentFrame.Navigate(typeof(FusionSettings));
         } else if(ReferenceEquals(e.SelectedItem, Touchpad)){
-            sender.Header = "タッチパッド";
             ContentFrame.Navigate(typeof(TouchpadSettings));
         } else if(ReferenceEquals(e.SelectedItem, ApplicationSettings)){
-            sender.Header = "アプリ";
             ContentFrame.Navigate(typeof(AppSettings));
         } else if(ReferenceEquals(e.SelectedItem, Logs)){
-            sender.Header = "ログ";
             ContentFrame.Navigate(typeof(LogSettings));
         } else if(ReferenceEquals(e.SelectedItem, About)){
-            sender.Header = "About";
             ContentFrame.Navigate(typeof(OtherSettings));
         } else if(ReferenceEquals(e.SelectedItem, Licenses)){
-            sender.Header = "ライセンス";
             ContentFrame.Navigate(typeof(LicenseSettings));
         }
     }
@@ -76,4 +97,7 @@ public sealed partial class SettingsWindow {
             touchpadSettings.OnTouchpadInitialized();
         }
     }
+
+    [DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(IntPtr window);
 }
