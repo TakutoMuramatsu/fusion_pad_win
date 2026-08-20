@@ -22,6 +22,7 @@ public sealed class FusionTouchpadGesture : IDisposable {
 
     private GestureState _state = GestureState.Idle;
     private bool _tracking;
+    private bool _nativePassthroughTracking;
     private bool _middleButtonDown;
     private bool _cursorSuppressed;
     private bool _disposed;
@@ -76,6 +77,15 @@ public sealed class FusionTouchpadGesture : IDisposable {
                 return;
             }
 
+            if(_nativePassthroughTracking){
+                if(elapsedMilliseconds > GestureSettings.GestureTimeoutMs){
+                    EndCurrentGestureCore("native pass-through input gap");
+                } else{
+                    Volatile.Write(ref _lastInputTick, Environment.TickCount64);
+                    return;
+                }
+            }
+
             if(elapsedMilliseconds > GestureSettings.GestureTimeoutMs){
                 EndCurrentGestureCore("input gap exceeded gesture timeout");
             }
@@ -85,6 +95,11 @@ public sealed class FusionTouchpadGesture : IDisposable {
             if(_tracking &&
                (first.ContactId != _firstContactId || second.ContactId != _secondContactId)){
                 EndCurrentGestureCore("contact identity changed");
+            }
+
+            if(!_tracking && !FusionViewportDetector.ShouldConvertGesture(fusionWindow)){
+                BeginNativePassthrough();
+                return;
             }
 
             // Start suppressing Windows' duplicate native wheel as soon as exactly
@@ -218,6 +233,17 @@ public sealed class FusionTouchpadGesture : IDisposable {
         GestureDebugLogger.Log("GestureState: Idle (tracking two contacts)");
     }
 
+    private void BeginNativePassthrough(){
+        // A previous viewport gesture may still have a short inertia tail armed.
+        // Clear it before allowing this native scroll gesture through.
+        _mouseWheelHook.EndGesture(false);
+        _nativePassthroughTracking = true;
+        Volatile.Write(ref _lastInputTick, Environment.TickCount64);
+        _timeoutTimer.Change(GestureSettings.GestureTimeoutMs, Timeout.Infinite);
+        GestureDebugLogger.Log("GestureState: native Windows pass-through");
+        Logger.LogDiagnostic("Gesture started: native Windows pass-through");
+    }
+
     private void EndCurrentGestureCore(string reason){
         _timeoutTimer.Change(Timeout.Infinite, Timeout.Infinite);
 
@@ -254,9 +280,12 @@ public sealed class FusionTouchpadGesture : IDisposable {
         if(_tracking || _state != GestureState.Idle){
             GestureDebugLogger.Log($"Gesture ended: {reason}");
             Logger.LogDiagnostic($"Gesture ended: state={_state}, reason={reason}");
+        } else if(_nativePassthroughTracking){
+            GestureDebugLogger.Log($"Native pass-through ended: {reason}");
         }
 
         _tracking = false;
+        _nativePassthroughTracking = false;
         _state = GestureState.Idle;
         _wheelAccumulator = 0;
         Volatile.Write(ref _lastInputTick, 0);
@@ -379,7 +408,7 @@ public sealed class FusionTouchpadGesture : IDisposable {
 
     private void OnTimeoutTimer(object state){
         lock(_stateLock){
-            if(_disposed || !_tracking) return;
+            if(_disposed || (!_tracking && !_nativePassthroughTracking)) return;
 
             long elapsed = Environment.TickCount64 - Volatile.Read(ref _lastInputTick);
             if(elapsed >= GestureSettings.GestureTimeoutMs){

@@ -28,9 +28,9 @@
                               Foreground="{ThemeResource FusionPadAccentBrush}"
                               VerticalAlignment="Top" />
                     <StackPanel Grid.Column="1" Spacing="2">
-                        <TextBlock Text="Fusion が前面にあるときだけ有効"
+                        <TextBlock Text="Fusion の3Dビュー上だけナビゲーション変換"
                                    Style="{ThemeResource FusionPadSettingTitleStyle}" />
-                        <TextBlock Text="他のアプリではWindows標準のタッチパッド操作をそのまま使用できます。"
+                        <TextBlock Text="ブラウザ、データパネル、ツールバーでは標準のスクロール操作を使用できます。"
                                    Style="{ThemeResource FusionPadSettingDescriptionStyle}" />
                     </StackPanel>
                 </Grid>

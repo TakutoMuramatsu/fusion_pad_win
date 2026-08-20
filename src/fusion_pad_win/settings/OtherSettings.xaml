@@ -33,7 +33,7 @@
                                    Foreground="{ThemeResource FusionPadTextPrimaryBrush}" />
                         <TextBlock Text="Mac-like trackpad gestures for Autodesk Fusion on Windows."
                                    Style="{ThemeResource FusionPadSettingDescriptionStyle}" />
-                        <TextBlock Text="Version 0.1.22" FontSize="12"
+                        <TextBlock Text="Version 0.1.23" FontSize="12"
                                    Foreground="{ThemeResource FusionPadTextSecondaryBrush}" />
                     </StackPanel>
                 </Grid>

@@ -7,13 +7,14 @@ Official repository: [TakutoMuramatsu/fusion_pad_win](https://github.com/TakutoM
 `fusion_pad_win` is a lightweight Windows tray application that reads Windows
 Precision Touchpad Raw Input and converts two-finger gestures to Autodesk Fusion's
 standard mouse navigation input. Input is injected only while `Fusion360.exe` owns
-the foreground window.
+the foreground window and the pointer is over Fusion's 3D canvas.
 
 | Precision Touchpad gesture | Autodesk Fusion operation | Injected input |
 |---|---|---|
 | Two-finger translate | Pan | Middle mouse drag |
 | Shift + two-finger translate | Orbit | Physical Shift + middle mouse drag |
 | Two-finger pinch | Zoom | Mouse wheel |
+| Two fingers over Browser, Data panel, or other Fusion UI | Native scrolling | None |
 | One finger or any gesture outside Fusion | Normal Windows behavior | None |
 
 ## Fusion setup
@@ -48,6 +49,9 @@ centralized in
 
 - Pan/Orbit versus Zoom classification is fixed after the start dead zone and remains
   stable until the two contacts end, change identity, time out, or Fusion loses focus.
+- The Fusion surface below the cursor is classified once when two contacts begin.
+  Only the 3D canvas enables navigation conversion; Browser, Data panel, toolbars,
+  palettes, and other controls retain Fusion's native scrolling for the full gesture.
 - During a Pan/Orbit drag, pressing or releasing physical Shift immediately switches
   between Orbit and Pan without requiring the fingers to be lifted.
 - During Pan/Orbit, a click-through cursor copy remains fixed at the starting point
@@ -96,7 +100,7 @@ fusion_pad_win/
 ## Install and start with Windows
 
 The recommended distribution is the per-user installer generated at
-`dist/installer/fusion_pad_win-Setup-0.1.22-x64.exe`. It does not require
+`dist/installer/fusion_pad_win-Setup-0.1.23-x64.exe`. It does not require
 administrator privileges and installs the app under
 `%LOCALAPPDATA%\Programs\fusion_pad_win`.
 
