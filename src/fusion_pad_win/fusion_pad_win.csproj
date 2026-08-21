@@ -17,8 +17,8 @@
     <RepositoryUrl>https://github.com/TakutoMuramatsu/fusion_pad_win</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <NeutralLanguage>en</NeutralLanguage>
-    <Version>0.1.26</Version>
-    <AssemblyVersion>0.1.26.0</AssemblyVersion>
+    <Version>0.1.27</Version>
+    <AssemblyVersion>0.1.27.0</AssemblyVersion>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Title>fusion_pad_win</Title>
     <DisplayName>fusion_pad_win</DisplayName>
@@ -117,6 +117,10 @@
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
     <Content Include="..\..\THIRD_PARTY_NOTICES.md" Link="THIRD_PARTY_NOTICES.md">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="..\..\ATTRIBUTION.md" Link="ATTRIBUTION.md">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>

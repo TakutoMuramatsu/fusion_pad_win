@@ -171,6 +171,7 @@ fusion_pad_win/
 ├─ scripts/                    # ビルド、バージョン、ライセンス収集
 ├─ docs/                       # 公開ダウンロードページ
 ├─ .github/                    # CI、Release、Pages、Issueテンプレート
+├─ ATTRIBUTION.md              # 継承元と新規実装の来歴
 ├─ LICENSE
 └─ THIRD_PARTY_NOTICES.md
 ```
@@ -180,7 +181,7 @@ fusion_pad_win/
 `v<major>.<minor>.<patch>`形式のタグをpushすると、GitHub Actionsがx64自己完結型ビルドとインストーラーを生成し、GitHub Releaseへバージョン付き／固定名の両方を添付します。バージョン更新には次を使用します。
 
 ```powershell
-.\scripts\set-version.ps1 0.1.26
+.\scripts\set-version.ps1 0.1.27
 ```
 
 詳細は[CONTRIBUTING.md](CONTRIBUTING.md)を参照してください。
@@ -190,13 +191,14 @@ fusion_pad_win/
 IssueやPull Requestを歓迎します。バグ報告にはWindows／Fusionのバージョン、端末機種、タッチパッド情報、再現手順を含めてください。
 
 - [コントリビューションガイド](CONTRIBUTING.md)
+- [コミュニティ行動規範](CODE_OF_CONDUCT.md)
 - [セキュリティポリシー](SECURITY.md)
 - [変更履歴](CHANGELOG.md)
 
 ## ライセンスとクレジット
 
-本プロジェクトは[MIT License](LICENSE)で公開しています。
+`fusion_pad_win`として新たに作成された部分は[MIT License](LICENSE)で公開しています。
 
-Raw Input/HID解析、contact tracking、WinUIライフサイクル、`SendInput`処理の基盤には[ClementGre/ThreeFingerDragOnWindows](https://github.com/ClementGre/ThreeFingerDragOnWindows)のコードを含みます。また、そのタッチパッド実装には[emoacht/RawInput.Touchpad](https://github.com/emoacht/RawInput.Touchpad)由来のコードが含まれます。元の著作権表示と依存ライセンスは[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)に保持しています。
+Raw Input/HID解析、contact tracking、WinUIライフサイクル、`SendInput`処理の基盤には[ClementGre/ThreeFingerDragOnWindows](https://github.com/ClementGre/ThreeFingerDragOnWindows)のコードを含みます。また、そのタッチパッド実装には[emoacht/RawInput.Touchpad](https://github.com/emoacht/RawInput.Touchpad)由来のコードが含まれます。両プロジェクトの元の著作権表示とMITライセンス本文は個別に保持しています。詳しい来歴は[ATTRIBUTION.md](ATTRIBUTION.md)、依存パッケージを含む通知は[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)を参照してください。
 
 `fusion_pad_win`はAutodeskおよび各原著作者による公式プロジェクトではなく、承認・提携を示すものではありません。AutodeskおよびFusionは各権利者の商標です。

@@ -13,7 +13,7 @@
         <StackPanel MaxWidth="820" HorizontalAlignment="Stretch" Spacing="5">
             <TextBlock Text="ライセンス"
                        Style="{ThemeResource FusionPadPageTitleStyle}" />
-            <TextBlock Text="fusion_pad_winと継承元の著作権表示・MITライセンスです。依存ライブラリの通知はTHIRD_PARTY_NOTICES.mdに収録しています。"
+            <TextBlock Text="プロジェクト自身のライセンスと、継承元の著作権表示を分けて掲載しています。依存ライブラリの通知は配布物のLICENSESに収録しています。"
                        Style="{ThemeResource FusionPadPageSubtitleStyle}" />
         </StackPanel>
 
@@ -30,12 +30,16 @@
                            Foreground="{ThemeResource FusionPadTextPrimaryBrush}"
                            IsTextSelectionEnabled="True"
                            TextWrapping="Wrap">
+                    <Run Text="fusion_pad_win — Project license&#x0A;&#x0A;" FontWeight="SemiBold" />
                     <Run Text="MIT License&#x0A;&#x0A;" />
-                    <Run Text="Copyright (c) 2022 Clément Grennerat&#x0A;&#x0A;" />
                     <Run Text="Copyright (c) 2026 Takuto Muramatsu and fusion_pad_win contributors&#x0A;&#x0A;" />
                     <Run Text="Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the &quot;Software&quot;), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:&#x0A;&#x0A;" />
                     <Run Text="The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.&#x0A;&#x0A;" />
-                    <Run Text="THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE." />
+                    <Run Text="THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.&#x0A;&#x0A;&#x0A;" />
+                    <Run Text="Inherited source notices&#x0A;&#x0A;" FontWeight="SemiBold" />
+                    <Run Text="ThreeFingerDragOnWindows&#x0A;Copyright (c) 2022 Clément Grennerat&#x0A;MIT License&#x0A;&#x0A;" />
+                    <Run Text="RawInput.Touchpad&#x0A;Copyright (c) 2021 emoacht&#x0A;MIT License&#x0A;&#x0A;" />
+                    <Run Text="元のMITライセンス本文は配布物のLICENSESフォルダーと、リポジトリのthird_party/licensesに原文のまま保持しています。詳しいコードの来歴はATTRIBUTION.md、依存パッケージの通知はTHIRD_PARTY_NOTICES.mdを参照してください。" />
                 </TextBlock>
             </ScrollViewer>
         </Border>

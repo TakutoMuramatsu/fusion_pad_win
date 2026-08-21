@@ -33,7 +33,7 @@
                                    Foreground="{ThemeResource FusionPadTextPrimaryBrush}" />
                         <TextBlock Text="Mac-like trackpad gestures for Autodesk Fusion on Windows."
                                    Style="{ThemeResource FusionPadSettingDescriptionStyle}" />
-                        <TextBlock Text="Version 0.1.26" FontSize="12"
+                        <TextBlock Text="Version 0.1.27" FontSize="12"
                                    Foreground="{ThemeResource FusionPadTextSecondaryBrush}" />
                     </StackPanel>
                 </Grid>
@@ -66,13 +66,29 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Spacing="2">
-                                <TextBlock Text="ベースプロジェクト"
+                                <TextBlock Text="継承元プロジェクト"
                                            Style="{ThemeResource FusionPadSettingTitleStyle}" />
                                 <TextBlock Text="ThreeFingerDragOnWindows by Clément Grennerat"
                                            Style="{ThemeResource FusionPadSettingDescriptionStyle}" />
                             </StackPanel>
                             <HyperlinkButton Grid.Column="1" Content="著作権表示"
                                              NavigateUri="https://github.com/ClementGre/ThreeFingerDragOnWindows"
+                                             VerticalAlignment="Center" />
+                        </Grid>
+                        <Border Height="1" Margin="18,0" Background="{ThemeResource FusionPadDividerBrush}" />
+                        <Grid Padding="18,14" ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="タッチパッド入力の継承元"
+                                           Style="{ThemeResource FusionPadSettingTitleStyle}" />
+                                <TextBlock Text="RawInput.Touchpad by emoacht"
+                                           Style="{ThemeResource FusionPadSettingDescriptionStyle}" />
+                            </StackPanel>
+                            <HyperlinkButton Grid.Column="1" Content="著作権表示"
+                                             NavigateUri="https://github.com/emoacht/RawInput.Touchpad"
                                              VerticalAlignment="Center" />
                         </Grid>
                     </StackPanel>

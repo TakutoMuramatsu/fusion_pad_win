@@ -29,6 +29,7 @@ dotnet build fusion_pad_win.sln -c Debug -p:Platform=x64
 4. MMB DOWNを追加・変更する場合、すべての終了経路でMMB UPが保証されることを確認してください。
 5. Fusion以外で入力生成やネイティブ入力の遮断が起きないことを確認してください。
 6. 動作変更にはREADMEまたはCHANGELOGの更新を含めてください。
+7. 自分が作成した、または提出する権利を持つコード・文章・画像だけを含めてください。
 
 Pull Requestの説明には、変更理由、確認方法、残っている制約を記載してください。UI変更には可能であればスクリーンショットを添付してください。
 
@@ -44,7 +45,7 @@ Pull Requestの説明には、変更理由、確認方法、残っている制�
 ## バージョンとリリース（maintainer）
 
 ```powershell
-.\scripts\set-version.ps1 0.1.26
+.\scripts\set-version.ps1 0.1.27
 .\scripts\check-version.ps1
 .\scripts\build-installer.ps1
 ```
@@ -52,8 +53,8 @@ Pull Requestの説明には、変更理由、確認方法、残っている制�
 変更を`main`へ取り込んだ後、同じバージョンのタグをpushします。
 
 ```powershell
-git tag v0.1.26
-git push origin v0.1.26
+git tag v0.1.27
+git push origin v0.1.27
 ```
 
 Releaseワークフローが次を生成します。
@@ -64,4 +65,13 @@ Releaseワークフローが次を生成します。
 
 ## ライセンス
 
-コントリビューションは本リポジトリの[MIT License](LICENSE)の下で提供されるものとします。第三者コードを追加する場合は、互換性のあるライセンスであることを確認し、[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)へ出典とライセンスを追加してください。
+Pull Requestを提出することで、コントリビューターは次を確認するものとします。
+
+- 変更を自分で作成したか、その変更を提出するために必要な権利と許可を持っている
+- 変更を本リポジトリの[MIT License](LICENSE)の下で提供できる
+- 他者のコード、文章、画像、アイコン、フォント、生成物を含める場合、その出典とライセンスを明示している
+- 秘密情報、個人情報、契約上公開できない情報を含めていない
+
+第三者コードや依存パッケージを追加・更新する場合は、互換性だけでなく、正確な出典、バージョン、著作権表示、ライセンス本文、必要なNOTICEを確認してください。[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)と配布物の`LICENSES`収集処理も同時に更新します。出典や権利関係を確認できない内容は取り込みません。
+
+参加者には[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)も適用されます。
