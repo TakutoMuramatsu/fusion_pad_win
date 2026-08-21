@@ -56,6 +56,12 @@ public static class FusionViewportDetector {
         }
 
         string rootClassName = GetWindowClassName(rootWindow);
+        if(IsNativeDialogOrShellSurface(className, rootClassName)){
+            GestureDebugLogger.Log(
+                $"Gesture target: native pass-through; dialog/shell surface {className}, root={rootClassName}");
+            return false;
+        }
+
         if(rootClassName.Contains("QWindowTool", StringComparison.OrdinalIgnoreCase)){
             GestureDebugLogger.Log(
                 $"Gesture target: native pass-through; Qt tool root {rootClassName}");
@@ -122,6 +128,20 @@ public static class FusionViewportDetector {
         // instead of silently disabling fusion_pad_win everywhere.
         GestureDebugLogger.Log($"Gesture target unknown; using 3D navigation fallback: {reason}");
         return true;
+    }
+
+    private static bool IsNativeDialogOrShellSurface(string className, string rootClassName){
+        // Windows common Open/Save dialogs use a #32770 top-level dialog and
+        // DirectUI/Shell child windows for the Explorer-like file list. Depending
+        // on the Windows/Fusion version, WindowFromPoint can resolve either level.
+        // Explorer windows normally belong to explorer.exe and are rejected by PID
+        // first, but retain their root classes here for hosted/in-process variants.
+        return rootClassName.Equals("#32770", StringComparison.OrdinalIgnoreCase) ||
+               rootClassName.Equals("CabinetWClass", StringComparison.OrdinalIgnoreCase) ||
+               rootClassName.Equals("ExploreWClass", StringComparison.OrdinalIgnoreCase) ||
+               className.Equals("DirectUIHWND", StringComparison.OrdinalIgnoreCase) ||
+               className.Equals("SHELLDLL_DefView", StringComparison.OrdinalIgnoreCase) ||
+               className.Equals("SysListView32", StringComparison.OrdinalIgnoreCase);
     }
 
     private static string GetWindowClassName(IntPtr window){
