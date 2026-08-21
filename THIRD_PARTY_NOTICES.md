@@ -36,11 +36,6 @@ audited against its NuGet dependency graph.
 | H.NotifyIcon.WinUI, H.NotifyIcon, H.GeneratedIcons.System.Drawing | 2.3.2 | HavenDV | MIT |
 | TaskScheduler | 2.11.0 | David Hall | MIT |
 | Newtonsoft.Json | 13.0.3 | James Newton-King | MIT |
-| WinUICommunity.Components, Core, LandingPages | 6.9.0 | WinUICommunity | MIT |
-| CommunityToolkit.Common | 8.2.1 | Microsoft | MIT |
-| CommunityToolkit.WinUI.Animations, Extensions, Media | 8.0.240109 | Microsoft.Toolkit | MIT |
-| Nucs.JsonSettings, Nucs.JsonSettings.Autosave | 2.0.2 | Nucs / Eli Belash | MIT |
-| Castle.Core | 5.1.1 | Castle Project Contributors | Apache-2.0 |
 | Microsoft.Win32.SystemEvents | 9.0.1 | Microsoft | MIT |
 | System.Drawing.Common | 9.0.1 | Microsoft | MIT |
 | System.Numerics.Tensors | 9.0.0 | Microsoft | MIT |
@@ -54,17 +49,13 @@ audited against its NuGet dependency graph.
 
 Package license metadata and upstream terms:
 
-- H.NotifyIcon: https://github.com/HavenDV/H.NotifyIcon/blob/master/LICENSE
+- H.NotifyIcon: https://github.com/HavenDV/H.NotifyIcon/blob/master/LICENSE.md
 - TaskScheduler: https://github.com/dahall/TaskScheduler/blob/master/license.md
 - Newtonsoft.Json: https://github.com/JamesNK/Newtonsoft.Json/blob/master/LICENSE.md
-- WinUICommunity: https://github.com/WinUICommunity/WinUICommunity/blob/main/LICENSE
-- Windows Community Toolkit: https://github.com/CommunityToolkit/Windows/blob/main/License.md
-- Nucs.JsonSettings: https://github.com/Nucs/JsonSettings/blob/master/LICENSE
-- Castle.Core: https://github.com/castleproject/Core/blob/master/LICENSE
 - .NET runtime: https://github.com/dotnet/runtime/blob/main/LICENSE.TXT
 - Windows App SDK: https://github.com/microsoft/WindowsAppSDK/blob/main/LICENSE
 - WebView2: https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3179.45/license
 
-The release build copies the license and notice files supplied by the relevant
-NuGet packages, plus the .NET runtime license and third-party notices, into the
-`LICENSES` directory beside `fusion_pad_win.exe`.
+The release build copies repository-retained licenses, package-supplied terms,
+the .NET runtime license, and runtime notices into the `LICENSES` directory
+beside `fusion_pad_win.exe`.

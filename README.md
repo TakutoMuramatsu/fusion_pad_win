@@ -1,145 +1,202 @@
-# fusion_pad_win
+<p align="center">
+  <img src="src/fusion_pad_win/Assets/fusion-pad-icon.svg" width="112" alt="fusion_pad_win icon">
+</p>
 
-Mac-like trackpad gestures for Autodesk Fusion on Windows.
+<h1 align="center">fusion_pad_win</h1>
 
-Official repository: [TakutoMuramatsu/fusion_pad_win](https://github.com/TakutoMuramatsu/fusion_pad_win)
+<p align="center">
+  <strong>Mac-like trackpad gestures for Autodesk Fusion on Windows.</strong><br>
+  Windows版Autodesk Fusionを、Precision Touchpadで自然に操作するための軽量ユーティリティです。
+</p>
 
-`fusion_pad_win` is a lightweight Windows tray application that reads Windows
-Precision Touchpad Raw Input and converts two-finger gestures to Autodesk Fusion's
-standard mouse navigation input. Input is injected only while `Fusion360.exe` owns
-the foreground window and the pointer is over Fusion's 3D canvas.
+<p align="center">
+  <a href="https://github.com/TakutoMuramatsu/fusion_pad_win/actions/workflows/build.yml"><img alt="Build" src="https://github.com/TakutoMuramatsu/fusion_pad_win/actions/workflows/build.yml/badge.svg"></a>
+  <a href="https://github.com/TakutoMuramatsu/fusion_pad_win/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/TakutoMuramatsu/fusion_pad_win?display_name=tag&sort=semver"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/TakutoMuramatsu/fusion_pad_win"></a>
+  <img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-5688B5">
+</p>
 
-| Precision Touchpad gesture | Autodesk Fusion operation | Injected input |
+<p align="center">
+  <a href="https://takutomuramatsu.github.io/fusion_pad_win/"><strong>ダウンロードページ</strong></a>
+  ·
+  <a href="https://github.com/TakutoMuramatsu/fusion_pad_win/releases/latest/download/fusion_pad_win-Setup-x64.exe">最新インストーラーを直接ダウンロード</a>
+</p>
+
+## fusion_pad_winとは
+
+`fusion_pad_win`は、Windows Precision TouchpadのRaw Inputを読み取り、Autodesk Fusionの3Dビュー上で行った2本指ジェスチャーをFusion標準のマウスナビゲーションへ変換するWindows常駐アプリです。
+
+Fusionが前面にない場合や、ポインターがプロジェクトブラウザ／データパネルなどのUI上にある場合は変換しません。Chrome、Explorer、Visual Studioなど、Fusion以外のアプリの操作にも影響しません。
+
+| タッチパッド操作 | Fusionでの操作 | 生成する入力 |
 |---|---|---|
-| Two-finger translate | Pan | Middle mouse drag |
-| Shift + two-finger translate | Orbit | Physical Shift + middle mouse drag |
-| Two-finger pinch | Zoom | Mouse wheel |
-| Two fingers over Browser, Data panel, or other Fusion UI | Native scrolling | None |
-| One finger or any gesture outside Fusion | Normal Windows behavior | None |
+| 2本指で移動 | パン | 中ボタンドラッグ |
+| Shift＋2本指で移動 | オービット | 物理Shift＋中ボタンドラッグ |
+| 2本指でピンチ | ズーム | マウスホイール |
+| Fusion内のブラウザ／データパネル上で2本指操作 | 通常のスクロール | なし |
+| 1本指、またはFusion以外での操作 | Windows標準動作 | なし |
 
-## Fusion setup
+## 動作要件
 
-In Autodesk Fusion, configure:
+- Windows 10 version 1809以降、またはWindows 11
+- x64環境
+- Windows Precision Touchpad対応端末
+- Autodesk Fusion
 
-1. **Preferences → General → Pan, Zoom, Orbit shortcuts → Fusion**
-2. Turn **Use Windows touchpad for gestures** off.
+インストーラーには必要な.NETランタイムを同梱しています。通常のインストールと実行に管理者権限は不要です。管理者権限で起動したFusionを操作する場合のみ、設定から`管理者として実行`を有効にできます。
 
-With this preset, Fusion maps middle mouse drag to Pan, Shift + middle mouse drag
-to Orbit, and mouse wheel to Zoom.
+## インストール
 
-## Configuration
+1. [ダウンロードページ](https://takutomuramatsu.github.io/fusion_pad_win/)から最新インストーラーを取得します。
+2. `fusion_pad_win-Setup-x64.exe`を実行します。
+3. インストール完了後、通知領域のアイコンから設定を開きます。
 
-Open Settings from the notification-area icon. The left navigation is organized as:
+Windowsへのサインイン時に自動起動する設定は既定で有効です。インストール時、または`アプリ → Windows 起動時に自動起動`から変更できます。アンインストールはWindowsの`設定 → アプリ → インストールされているアプリ`から行えます。
 
-- **Fusion の設定** — Fusion preference steps and gesture mapping
-- **タッチパッド** — Pan, Orbit, and Zoom sensitivity; independent Pan and Orbit
-  X/Y inversion; Zoom inversion
-- **ログ** — low-frequency gesture diagnostics and log export
-- **アプリ** — Windows 自動起動と管理者権限での実行
-- **About** — version information and project links
-- **ライセンス** — the full MIT License text and original-project attribution
+> [!IMPORTANT]
+> 現在の配布物はコード署名されていません。そのため、Windows SmartScreenが確認を表示する場合があります。インストーラーは必ずこのリポジトリのGitHub Releasesから取得してください。各Releaseには`SHA256SUMS.txt`を添付します。
 
-Touchpad settings are applied immediately and saved to
-`%LOCALAPPDATA%\fusion_pad_win\preferences.json` when Settings closes. Low-level
-classification thresholds, dead zones, dominance, wheel step, and timeout remain
-centralized in
-[`GestureSettings.cs`](src/fusion_pad_win/settings/GestureSettings.cs).
-
-## Safety and input scope
-
-- Pan/Orbit versus Zoom classification is fixed after the start dead zone and remains
-  stable until the two contacts end, change identity, time out, or Fusion loses focus.
-- The Fusion surface below the cursor is classified once when two contacts begin.
-  Only the 3D canvas enables navigation conversion; Browser, Data panel, toolbars,
-  palettes, and other controls retain Fusion's native scrolling for the full gesture.
-- During a Pan/Orbit drag, pressing or releasing physical Shift immediately switches
-  between Orbit and Pan without requiring the fingers to be lifted.
-- During Pan/Orbit, a click-through cursor copy remains fixed at the starting point
-  while the hidden native cursor supplies the relative movement required by Fusion.
-- Every cancellation path releases an injected middle mouse button.
-- Same-direction native touchpad wheel inertia is suppressed for a bounded quiet
-  period after a two-finger gesture ends, preventing a fast Pan/Orbit release from
-  turning into Fusion Zoom. A changed direction or foreground ends suppression.
-- No cursor, button, or wheel input is injected outside Autodesk Fusion.
-- A low-level mouse hook suppresses Windows' duplicate native wheel input only while
-  Fusion owns the same foreground window and exactly two touchpad contacts are being
-  processed. The hook runs on a dedicated message thread so Raw Input and cursor
-  injection never wait behind it. Injected wheel events and all wheel events outside
-  that scope pass.
-
-Debug builds log contact coordinates, center/distance deltas, classification values,
-Shift state, gesture state, middle-button transitions, and wheel accumulation.
-
-## Build
-
-Open [`fusion_pad_win.sln`](fusion_pad_win.sln) in Visual Studio 2022 with the .NET
-10 SDK, Windows App SDK, and Windows application development workload installed, or
-build from a Developer PowerShell:
+PowerShellでハッシュを確認する例:
 
 ```powershell
+Get-FileHash .\fusion_pad_win-Setup-x64.exe -Algorithm SHA256
+```
+
+## Fusionの初期設定
+
+Fusionで次の設定を行ってください。
+
+1. `基本設定 → 一般 → パン、ズーム、オービットのショートカット`を`Fusion`に設定
+2. `Windowsタッチパッドをジェスチャーに使用`をオフ
+
+このプリセットでは、中ボタンドラッグがパン、Shift＋中ボタンドラッグがオービット、マウスホイールがズームとして動作します。
+
+## アプリの設定
+
+通知領域の`fusion_pad_win`アイコンをクリックすると設定を開けます。アイコンが見つからない場合は、Windowsの`隠れているインジケーターを表示する（^）`を確認してください。
+
+- **Fusionの設定** — Fusion側で必要な初期設定
+- **タッチパッド** — パン／オービット／ズームの感度と方向反転
+- **アプリ** — Windows自動起動と管理者権限
+- **ログ** — 診断ログの有効化とエクスポート
+- **About／ライセンス** — バージョン、プロジェクト情報、ライセンス
+
+設定は`%LOCALAPPDATA%\fusion_pad_win\preferences.json`へ保存されます。
+
+## 入力の安全性
+
+- 2本指ジェスチャー開始時に、ポインター下がFusionの3Dビューかを一度だけ判定します。
+- パン／オービット／ズームの分類は、指を離すかタイムアウトするまで安定して維持します。
+- パン／オービット中でも、物理Shiftの押下状態に応じて即座に操作を切り替えます。
+- 中ボタンの押下状態を明示的に管理し、指の解放、フォーカス喪失、終了、例外、タイムアウト時に必ず解放します。
+- アプリ自身が生成した入力を識別し、物理マウスの入力を可能な限り維持します。
+- 高速スワイプ後の縦／横方向の慣性ホイールは、3Dビュー操作中に限って短時間抑制します。
+
+## プライバシー
+
+テレメトリー、広告、アカウント、クラウド通信、自動更新機能はありません。タッチ座標と生成入力はPC内だけで処理されます。詳しくは[PRIVACY.md](PRIVACY.md)を参照してください。
+
+## トラブルシューティング
+
+### Fusionで反応しない
+
+- Fusionが前面にあることを確認してください。
+- ポインターを3Dビュー上に置いて操作してください。
+- Fusionのショートカットプリセットが`Fusion`であることを確認してください。
+- `Windowsタッチパッドをジェスチャーに使用`をオフにしてください。
+- 通知領域に`fusion_pad_win`があることを確認してください。
+
+### 管理者として起動したFusionで反応しない
+
+`fusion_pad_win`の`アプリ → 管理者として実行`を有効にしてください。Windowsタスクスケジューラへ専用タスクを登録するため、変更時にUACが表示される場合があります。
+
+### 診断情報を確認したい
+
+軽量な状態ログは`%LOCALAPPDATA%\fusion_pad_win\fusion_pad_win-status.log`、重大なエラーは同じ場所の`fusion_pad_win-error.log`へ保存されます。詳細ログは設定画面から明示的に有効化できます。
+
+## 開発
+
+### 必要な環境
+
+- Visual Studio 2022（Windowsアプリケーション開発ワークロード）
+- .NET 10 SDK
+- Windows App SDK
+- Inno Setup 6または7（インストーラー生成時のみ）
+
+### ビルド
+
+```powershell
+git clone https://github.com/TakutoMuramatsu/fusion_pad_win.git
+cd fusion_pad_win
+dotnet restore fusion_pad_win.sln
 dotnet build fusion_pad_win.sln -c Debug -p:Platform=x64
 ```
 
-The main output assembly and executable are named `fusion_pad_win` and
-`fusion_pad_win.exe`.
-
-## Repository layout
-
-```text
-fusion_pad_win/
-├─ src/
-│  ├─ fusion_pad_win/          # tray app, gesture engine, settings UI
-│  └─ fusion_pad_win.Elevator/ # optional elevated-startup helper
-├─ installer/                  # Inno Setup definition
-├─ scripts/                    # build, icon, and license collection scripts
-├─ LICENSE
-├─ THIRD_PARTY_NOTICES.md
-└─ fusion_pad_win.sln
-```
-
-## Install and start with Windows
-
-The recommended distribution is the per-user installer generated at
-`dist/installer/fusion_pad_win-Setup-0.1.23-x64.exe`. It does not require
-administrator privileges and installs the app under
-`%LOCALAPPDATA%\Programs\fusion_pad_win`.
-
-The installer enables **Start with Windows** by default. This can be disabled
-during installation or changed later from **アプリ → Windows 起動時に自動起動**.
-Uninstalling the app removes its normal per-user startup registration.
-
-While running, `fusion_pad_win` appears in the Windows notification area. Windows
-may initially place it under the **Show hidden icons** (`^`) menu; it can be pinned
-from **Settings → Personalization → Taskbar → Other system tray icons**.
-
-For lightweight Release-build diagnostics, startup status is written to
-`%LOCALAPPDATA%\fusion_pad_win\fusion_pad_win-status.log`. It records notification
-icon creation, Precision Touchpad detection, Raw Input registration, the first
-touch input, and Fusion foreground detection. Fatal errors are written separately
-to `fusion_pad_win-error.log` in the same directory.
-
-To rebuild the installer, install Inno Setup 6 or 7 and run:
+### インストーラー生成
 
 ```powershell
 .\scripts\build-installer.ps1
 ```
 
-## Repository and license
+次の成果物が生成されます。
 
-`fusion_pad_win` is maintained in a fresh, standalone Git repository. It is not a
-GitHub fork, and the commit history of the projects credited below is not included
-in this repository. It is not affiliated with or endorsed by Autodesk or those
-projects' maintainers.
+- `dist/win-x64-self-contained/fusion_pad_win.exe`
+- `dist/installer/fusion_pad_win-Setup-<version>-x64.exe`
+- `dist/installer/fusion_pad_win-Setup-x64.exe`
+- `dist/installer/SHA256SUMS.txt`
 
-This project is based on
-[ClementGre/ThreeFingerDragOnWindows](https://github.com/ClementGre/ThreeFingerDragOnWindows)
-and retains its Raw Input/HID parsing, contact tracking, WinUI lifecycle, and
-`SendInput` mouse injection foundations.
+## アーキテクチャ
 
-The Precision Touchpad parsing foundation also contains code derived from
-[emoacht/RawInput.Touchpad](https://github.com/emoacht/RawInput.Touchpad).
+```text
+Precision Touchpad
+  → Windows Raw Input
+  → 既存HID/contact parser
+  → Fusion foreground / 3D viewport判定
+  → 2-contact gesture state machine
+      ├─ Translation → MMB drag → Pan
+      ├─ Shift + Translation → Shift + MMB drag → Orbit
+      └─ Pinch → Mouse wheel → Zoom
+```
 
-Copyright for the original works remains with their respective authors. New work is
-copyright Takuto Muramatsu and `fusion_pad_win` contributors. The project is
-distributed under the [MIT License](LICENSE); dependency and inherited-code notices
-are retained in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+入力コールバック上ではブロッキング処理を避け、Fusionプロセス情報はキャッシュし、表示領域の判定はジェスチャー開始時にだけ行います。
+
+## リポジトリ構成
+
+```text
+fusion_pad_win/
+├─ src/
+│  ├─ fusion_pad_win/          # 常駐アプリ、ジェスチャー処理、設定UI
+│  └─ fusion_pad_win.Elevator/ # 管理者権限起動用の小さなヘルパー
+├─ installer/                  # Inno Setup定義
+├─ scripts/                    # ビルド、バージョン、ライセンス収集
+├─ docs/                       # 公開ダウンロードページ
+├─ .github/                    # CI、Release、Pages、Issueテンプレート
+├─ LICENSE
+└─ THIRD_PARTY_NOTICES.md
+```
+
+## リリース
+
+`v<major>.<minor>.<patch>`形式のタグをpushすると、GitHub Actionsがx64自己完結型ビルドとインストーラーを生成し、GitHub Releaseへバージョン付き／固定名の両方を添付します。バージョン更新には次を使用します。
+
+```powershell
+.\scripts\set-version.ps1 0.1.24
+```
+
+詳細は[CONTRIBUTING.md](CONTRIBUTING.md)を参照してください。
+
+## コントリビューションとセキュリティ
+
+IssueやPull Requestを歓迎します。バグ報告にはWindows／Fusionのバージョン、端末機種、タッチパッド情報、再現手順を含めてください。
+
+- [コントリビューションガイド](CONTRIBUTING.md)
+- [セキュリティポリシー](SECURITY.md)
+- [変更履歴](CHANGELOG.md)
+
+## ライセンスとクレジット
+
+本プロジェクトは[MIT License](LICENSE)で公開しています。
+
+Raw Input/HID解析、contact tracking、WinUIライフサイクル、`SendInput`処理の基盤には[ClementGre/ThreeFingerDragOnWindows](https://github.com/ClementGre/ThreeFingerDragOnWindows)のコードを含みます。また、そのタッチパッド実装には[emoacht/RawInput.Touchpad](https://github.com/emoacht/RawInput.Touchpad)由来のコードが含まれます。元の著作権表示と依存ライセンスは[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)に保持しています。
+
+`fusion_pad_win`はAutodeskおよび各原著作者による公式プロジェクトではなく、承認・提携を示すものではありません。AutodeskおよびFusionは各権利者の商標です。

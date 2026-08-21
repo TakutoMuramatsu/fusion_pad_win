@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,10 +15,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up .NET 10
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
 
@@ -26,3 +27,7 @@ jobs:
 
       - name: Build
         run: dotnet build fusion_pad_win.sln --configuration Release --no-restore -p:Platform=x64
+
+      - name: Validate release metadata
+        shell: pwsh
+        run: .\scripts\check-version.ps1

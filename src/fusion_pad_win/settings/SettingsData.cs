@@ -1,22 +1,16 @@
 using System;
 
-using System.Collections.Generic;
-
 using System.Diagnostics;
 
 using System.IO;
 
 using System.Text.Json;
 
-using System.Threading.Tasks;
-
 using Microsoft.UI.Xaml;
 
 using Microsoft.UI.Xaml.Controls;
 
 using FusionPadWin.utils;
-
-using WinUICommunity;
 
 namespace FusionPadWin.settings;
 
@@ -27,48 +21,7 @@ public class SettingsData{
     public static bool DidVersionChanged { get; set; } = false;
     public int SettingsVersion { get; set; } = 0;
 
-    // Three finger drag Settings
-    public bool ThreeFingerDrag { get; set; } = true;
-
-    public enum ThreeFingerDragButtonType {
-        NONE,
-        LEFT,
-        RIGHT,
-        MIDDLE,
-    }
-    public ThreeFingerDragButtonType ThreeFingerDragButton { get; set; } = ThreeFingerDragButtonType.LEFT;
-
-    public bool ThreeFingerDragAllowReleaseAndRestart { get; set; } = true;
-    public int ThreeFingerDragReleaseDelay { get; set; } = 500;
-
-    
-    public class ThreeFingerDragConfig
-    {
-        public ThreeFingerDragConfig()
-        {
-            
-        }
-        public ThreeFingerDragConfig(bool cursorMoveProperty, float cursorSpeedProperty, float cursorAccelerationProperty)
-        {
-            ThreeFingerDragCursorMove = cursorMoveProperty;
-            ThreeFingerDragCursorSpeed = cursorSpeedProperty;
-            ThreeFingerDragCursorAcceleration = cursorAccelerationProperty;
-        }
-
-        public bool ThreeFingerDragCursorMove { get; set; } = true;
-        public float ThreeFingerDragCursorSpeed { get; set; } = 30;
-        public float ThreeFingerDragCursorAcceleration { get; set; } = 10;
-    }
-
-    public Dictionary<string, ThreeFingerDragConfig> ThreeFingerDeviceDragCursorConfigs { get; set; }
-    
-    public int ThreeFingerDragCursorAveraging { get; set; } = 1;
-    public int ThreeFingerDragMaxFingerMoveDistance{ get; set; } = 0;
-
-    public int ThreeFingerDragStartThreshold { get; set; } = 100;
-    public int ThreeFingerDragStopThreshold { get; set; } = 10;
-   
-    // Other settings
+    // Application settings
 
     public enum StartupActionType{
         NONE,
@@ -115,12 +68,6 @@ public class SettingsData{
             up.save();
         }
 
-        if (up.ThreeFingerDeviceDragCursorConfigs == null)
-        {
-            up.ThreeFingerDeviceDragCursorConfigs = new Dictionary<string, ThreeFingerDragConfig>(2);
-            up.save();
-        }
-
         if(up.SettingsVersion < 1){
             Logger.Log("Updating settings to version 1");
             up.save();
@@ -146,7 +93,7 @@ public class SettingsData{
                             Content = "The v2.0.3 fixed a bug in the app startup task with elevated privileges. Please disable and re-enable the \"Run at startup\" option in the Other Settings tab to fix this bug.",
                             CloseButtonText = "Ok"
                         };
-                        dialog.ShowAsyncDraggable();
+                        _ = dialog.ShowAsync();
                     });
                 }
             }

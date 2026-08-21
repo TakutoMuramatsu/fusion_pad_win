@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eaf4fc">
+  <meta name="description" content="Windows版Autodesk Fusionで、Precision TouchpadによるMacライクなパン・回転・ズームを実現するオープンソースアプリ。">
+  <meta property="og:title" content="fusion_pad_win">
+  <meta property="og:description" content="Mac-like trackpad gestures for Autodesk Fusion on Windows.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://takutomuramatsu.github.io/fusion_pad_win/">
+  <title>fusion_pad_win — Fusionをトラックパッドで自然に</title>
+  <link rel="icon" href="assets/fusion-pad-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="fusion_pad_win トップへ">
+      <img src="assets/fusion-pad-icon.svg" width="36" height="36" alt="">
+      <span>fusion_pad_win</span>
+    </a>
+    <nav aria-label="メインナビゲーション">
+      <a href="#install">使い方</a>
+      <a href="https://github.com/TakutoMuramatsu/fusion_pad_win" rel="noreferrer">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">OPEN SOURCE · WINDOWS</p>
+        <h1>Fusionを、<br>トラックパッドで自然に。</h1>
+        <p class="lead">Windows Precision Touchpadの2本指操作を、Autodesk Fusionのパン・回転・ズームへ変換する軽量な常駐アプリです。</p>
+        <div class="actions">
+          <a class="button button-primary" href="https://github.com/TakutoMuramatsu/fusion_pad_win/releases/latest/download/fusion_pad_win-Setup-x64.exe">
+            最新インストーラーをダウンロード
+          </a>
+          <a class="button button-secondary" href="https://github.com/TakutoMuramatsu/fusion_pad_win/releases/latest" rel="noreferrer">
+            リリース情報
+          </a>
+        </div>
+        <p class="download-note">Windows 10/11 · x64 · .NET同梱 · 通常は管理者権限不要</p>
+      </div>
+
+      <div class="product-card" aria-label="対応ジェスチャー">
+        <img class="app-icon" src="assets/fusion-pad-icon.svg" width="104" height="104" alt="fusion_pad_winのアイコン">
+        <div class="gesture-row">
+          <span class="gesture-dots" aria-hidden="true"><i></i><i></i></span>
+          <span><strong>2本指で移動</strong><small>パン</small></span>
+        </div>
+        <div class="gesture-row">
+          <kbd>Shift</kbd>
+          <span><strong>＋ 2本指で移動</strong><small>オービット</small></span>
+        </div>
+        <div class="gesture-row">
+          <span class="pinch" aria-hidden="true">↔</span>
+          <span><strong>2本指でピンチ</strong><small>ズーム</small></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="trust" aria-label="プロジェクトの特徴">
+      <span>MIT License</span>
+      <span>テレメトリーなし</span>
+      <span>ローカル処理</span>
+      <span>Fusionでのみ有効</span>
+    </section>
+
+    <section id="install" class="section">
+      <div class="section-heading">
+        <p class="eyebrow">QUICK START</p>
+        <h2>3ステップで使い始められます</h2>
+      </div>
+      <div class="steps">
+        <article>
+          <span class="step-number">1</span>
+          <h3>インストール</h3>
+          <p>上のボタンからインストーラーを取得して実行します。Windowsへのサインイン時に自動起動する設定が既定で有効です。</p>
+        </article>
+        <article>
+          <span class="step-number">2</span>
+          <h3>Fusionを設定</h3>
+          <p>Fusionの「パン、ズーム、オービットのショートカット」を<strong>Fusion</strong>にし、Windowsタッチパッドジェスチャーをオフにします。</p>
+        </article>
+        <article>
+          <span class="step-number">3</span>
+          <h3>そのまま操作</h3>
+          <p>3Dビュー上で2本指ジェスチャーを使えます。ブラウザやデータパネル上では、通常のスクロールが維持されます。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section split-section">
+      <div>
+        <p class="eyebrow">DESIGNED FOR FUSION</p>
+        <h2>必要な場所だけを変換</h2>
+        <p class="section-copy">Fusionが前面にあり、ポインターが3Dビュー上にあるときだけ入力を変換します。それ以外のアプリやFusion内のパネルでは、Windows本来のタッチパッド操作を妨げません。</p>
+      </div>
+      <div class="scope-card">
+        <div><span class="status status-on"></span><strong>3Dビュー</strong><small>パン・回転・ズームへ変換</small></div>
+        <div><span class="status"></span><strong>ブラウザ／データパネル</strong><small>Windows標準スクロール</small></div>
+        <div><span class="status"></span><strong>Fusion以外のアプリ</strong><small>Windows標準動作</small></div>
+      </div>
+    </section>
+
+    <section class="section details">
+      <div>
+        <h2>安心して試せる設計</h2>
+        <ul>
+          <li>アカウント、クラウド、広告、テレメトリーはありません。</li>
+          <li>設定と任意の診断ログはPC内にだけ保存されます。</li>
+          <li>ソースコードと依存ライセンスを公開しています。</li>
+          <li>インストーラーのSHA-256を各Releaseで公開します。</li>
+        </ul>
+      </div>
+      <aside class="notice">
+        <strong>コード署名について</strong>
+        <p>現在のインストーラーはコード署名されていません。そのため、Windows SmartScreenが確認を表示する場合があります。ファイルは必ずこのページまたはGitHub Releasesから取得し、必要に応じて<a href="https://github.com/TakutoMuramatsu/fusion_pad_win/releases/latest/download/SHA256SUMS.txt">SHA-256</a>を確認してください。</p>
+      </aside>
+    </section>
+
+    <section class="cta">
+      <img src="assets/fusion-pad-icon.svg" width="68" height="68" alt="">
+      <div>
+        <h2>Fusionの操作を、もっと手元に。</h2>
+        <p>インストーラーひとつで始められます。</p>
+      </div>
+      <a class="button button-primary" href="https://github.com/TakutoMuramatsu/fusion_pad_win/releases/latest/download/fusion_pad_win-Setup-x64.exe">ダウンロード</a>
+    </section>
+  </main>
+
+  <footer>
+    <span>fusion_pad_win</span>
+    <div>
+      <a href="https://github.com/TakutoMuramatsu/fusion_pad_win">Source</a>
+      <a href="https://github.com/TakutoMuramatsu/fusion_pad_win/blob/main/PRIVACY.md">Privacy</a>
+      <a href="https://github.com/TakutoMuramatsu/fusion_pad_win/blob/main/LICENSE">MIT License</a>
+    </div>
+    <p>AutodeskおよびFusionの公式プロジェクトではありません。</p>
+  </footer>
+</body>
+</html>

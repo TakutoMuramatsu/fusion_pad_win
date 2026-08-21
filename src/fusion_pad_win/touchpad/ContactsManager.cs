@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using FusionPadWin.utils;
 using WinRT.Interop;
-using WinUICommunity;
 
 namespace FusionPadWin.touchpad;
 
