@@ -1,5 +1,5 @@
 #define AppName "fusion_pad_win"
-#define AppVersion "0.1.24"
+#define AppVersion "0.1.25"
 #define AppPublisher "Takuto Muramatsu and fusion_pad_win contributors"
 #define AppExeName "fusion_pad_win.exe"
 
@@ -30,7 +30,7 @@ SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
-VersionInfoVersion=0.1.24.0
+VersionInfoVersion=0.1.25.0
 VersionInfoDescription=Mac-like trackpad gestures for Autodesk Fusion on Windows.
 VersionInfoProductName={#AppName}
 

@@ -19,7 +19,14 @@ $projectVersion = [regex]::Match($projectText, '<Version>(\d+\.\d+\.\d+)</Versio
 $assemblyVersion = [regex]::Match($projectText, '<AssemblyVersion>(\d+\.\d+\.\d+\.0)</AssemblyVersion>').Groups[1].Value
 $installerVersion = [regex]::Match($installerText, '#define AppVersion "(\d+\.\d+\.\d+)"').Groups[1].Value
 $installerFileVersion = [regex]::Match($installerText, 'VersionInfoVersion=(\d+\.\d+\.\d+\.0)').Groups[1].Value
-$manifestVersion = [regex]::Match($manifestText, 'Version="(\d+\.\d+\.\d+\.0)"').Groups[1].Value
+$manifestVersion = [regex]::Match(
+    $manifestText,
+    '<Identity\b(?s:.*?)\bVersion="(\d+\.\d+\.\d+\.0)"').Groups[1].Value
+$minimumWindowsVersions = [regex]::Matches(
+    $manifestText,
+    'TargetDeviceFamily\b[^>]*\bMinVersion="([^"]+)"') | ForEach-Object {
+        $_.Groups[1].Value
+    }
 $aboutVersion = [regex]::Match($aboutText, 'Text="Version (\d+\.\d+\.\d+)"').Groups[1].Value
 
 if([string]::IsNullOrWhiteSpace($projectVersion)){
@@ -43,6 +50,15 @@ foreach($entry in $values.GetEnumerator()){
     }
     if($entry.Value -ne $expected){
         throw "$($entry.Key) version '$($entry.Value)' does not match '$expected'."
+    }
+}
+
+if($minimumWindowsVersions.Count -eq 0){
+    throw "No TargetDeviceFamily MinVersion values were found in Package.appxmanifest."
+}
+foreach($minimumWindowsVersion in $minimumWindowsVersions){
+    if($minimumWindowsVersion -notmatch '^10\.0\.\d+\.\d+$'){
+        throw "Windows MinVersion '$minimumWindowsVersion' is not a Windows platform version."
     }
 }
 

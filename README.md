@@ -180,7 +180,7 @@ fusion_pad_win/
 `v<major>.<minor>.<patch>`形式のタグをpushすると、GitHub Actionsがx64自己完結型ビルドとインストーラーを生成し、GitHub Releaseへバージョン付き／固定名の両方を添付します。バージョン更新には次を使用します。
 
 ```powershell
-.\scripts\set-version.ps1 0.1.24
+.\scripts\set-version.ps1 0.1.25
 ```
 
 詳細は[CONTRIBUTING.md](CONTRIBUTING.md)を参照してください。

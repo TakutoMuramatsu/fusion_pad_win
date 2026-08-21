@@ -29,7 +29,10 @@ Update-VersionText "installer\fusion_pad_win.iss" '#define AppVersion "\d+\.\d+\
 Update-VersionText "installer\fusion_pad_win.iss" 'VersionInfoVersion=\d+\.\d+\.\d+\.0' "VersionInfoVersion=$Version.0"
 Update-VersionText "src\fusion_pad_win\fusion_pad_win.csproj" '<Version>\d+\.\d+\.\d+</Version>' "<Version>$Version</Version>"
 Update-VersionText "src\fusion_pad_win\fusion_pad_win.csproj" '<AssemblyVersion>\d+\.\d+\.\d+\.0</AssemblyVersion>' "<AssemblyVersion>$Version.0</AssemblyVersion>"
-Update-VersionText "src\fusion_pad_win\Package.appxmanifest" 'Version="\d+\.\d+\.\d+\.0"' "Version=`"$Version.0`""
+Update-VersionText `
+    "src\fusion_pad_win\Package.appxmanifest" `
+    '(<Identity\b(?s:.*?)\bVersion=")\d+\.\d+\.\d+\.0(")' `
+    "`${1}$Version.0`${2}"
 Update-VersionText "src\fusion_pad_win\settings\OtherSettings.xaml" 'Text="Version \d+\.\d+\.\d+"' "Text=`"Version $Version`""
 
 Write-Output "fusion_pad_win version updated to $Version."

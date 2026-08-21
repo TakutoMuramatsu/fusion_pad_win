@@ -44,7 +44,7 @@ Pull Requestの説明には、変更理由、確認方法、残っている制�
 ## バージョンとリリース（maintainer）
 
 ```powershell
-.\scripts\set-version.ps1 0.1.24
+.\scripts\set-version.ps1 0.1.25
 .\scripts\check-version.ps1
 .\scripts\build-installer.ps1
 ```
@@ -52,8 +52,8 @@ Pull Requestの説明には、変更理由、確認方法、残っている制�
 変更を`main`へ取り込んだ後、同じバージョンのタグをpushします。
 
 ```powershell
-git tag v0.1.24
-git push origin v0.1.24
+git tag v0.1.25
+git push origin v0.1.25
 ```
 
 Releaseワークフローが次を生成します。
