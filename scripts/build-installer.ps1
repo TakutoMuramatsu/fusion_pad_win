@@ -39,11 +39,38 @@ if($LASTEXITCODE -ne 0){
     throw "dotnet publish failed with exit code $LASTEXITCODE."
 }
 
-& $licenseScript -Destination $publishDirectory
+& $licenseScript `
+    -Destination $publishDirectory `
+    -InnoSetupDirectory (Split-Path -Parent $iscc)
 
 & $iscc $installerScript
 if($LASTEXITCODE -ne 0){
     throw "Inno Setup compilation failed with exit code $LASTEXITCODE."
 }
 
-Write-Output "Installer created in dist\installer."
+$installerDefinition = Get-Content -Raw -LiteralPath $installerScript
+$versionMatch = [regex]::Match($installerDefinition, '#define AppVersion "([^"]+)"')
+if(-not $versionMatch.Success){
+    throw "AppVersion was not found in installer\fusion_pad_win.iss."
+}
+
+$appVersion = $versionMatch.Groups[1].Value
+$installerDirectory = Join-Path $repositoryRoot "dist\installer"
+$versionedInstaller = Join-Path $installerDirectory "fusion_pad_win-Setup-$appVersion-x64.exe"
+$stableInstaller = Join-Path $installerDirectory "fusion_pad_win-Setup-x64.exe"
+$checksumFile = Join-Path $installerDirectory "SHA256SUMS.txt"
+
+if(-not (Test-Path -LiteralPath $versionedInstaller)){
+    throw "Expected installer was not created: $versionedInstaller"
+}
+
+Copy-Item -Force -LiteralPath $versionedInstaller -Destination $stableInstaller
+
+$checksumLines = @($versionedInstaller, $stableInstaller) | ForEach-Object {
+    $item = Get-Item -LiteralPath $_
+    $hash = Get-FileHash -Algorithm SHA256 -LiteralPath $item.FullName
+    "$($hash.Hash.ToLowerInvariant())  $($item.Name)"
+}
+$checksumLines | Set-Content -Encoding ascii -LiteralPath $checksumFile
+
+Write-Output "Installer and checksums created in dist\installer."

@@ -1,0 +1,51 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  installer:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+
+      - name: Validate tag and version
+        shell: pwsh
+        run: .\scripts\check-version.ps1 -Tag $env:GITHUB_REF_NAME
+
+      - name: Build installer
+        shell: pwsh
+        run: .\scripts\build-installer.ps1
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          gh release create $env:GITHUB_REF_NAME `
+            "dist/installer/fusion_pad_win-Setup-$version-x64.exe#fusion_pad_win $version installer" `
+            "dist/installer/fusion_pad_win-Setup-x64.exe#fusion_pad_win latest installer" `
+            "dist/installer/SHA256SUMS.txt#SHA-256 checksums" `
+            --generate-notes `
+            --latest `
+            --title "fusion_pad_win $version" `
+            --verify-tag

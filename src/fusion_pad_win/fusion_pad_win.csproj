@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.22000</TargetFramework>
@@ -12,16 +12,13 @@
     <EnableMsixTooling>true</EnableMsixTooling>
     <Description>Mac-like trackpad gestures for Autodesk Fusion on Windows.</Description>
     <Authors>Takuto Muramatsu; fusion_pad_win contributors</Authors>
-    <Copyright>Copyright (c) 2026 Takuto Muramatsu and fusion_pad_win contributors. Portions Copyright (c) 2022 Clément Grennerat.</Copyright>
-    <PackageIcon>logo-44.targetsize-256.png</PackageIcon>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <Copyright>Copyright (c) 2026 Takuto Muramatsu and fusion_pad_win contributors. Portions Copyright (c) 2022 Clément Grennerat and Copyright (c) 2021 emoacht.</Copyright>
     <PackageProjectUrl>https://github.com/TakutoMuramatsu/fusion_pad_win</PackageProjectUrl>
     <RepositoryUrl>https://github.com/TakutoMuramatsu/fusion_pad_win</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageTags>touchpad;fusion;navigation;gesture</PackageTags>
     <NeutralLanguage>en</NeutralLanguage>
-    <Version>0.1.23</Version>
-    <AssemblyVersion>0.1.23.0</AssemblyVersion>
+    <Version>0.1.27</Version>
+    <AssemblyVersion>0.1.27.0</AssemblyVersion>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Title>fusion_pad_win</Title>
     <DisplayName>fusion_pad_win</DisplayName>
@@ -123,16 +120,17 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
+    <Content Include="..\..\ATTRIBUTION.md" Link="ATTRIBUTION.md">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="H.NotifyIcon.WinUI" Version="2.3.2" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.4654" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.251106002" />
     <PackageReference Include="TaskScheduler" Version="2.11.0" />
-    <PackageReference Include="WinUICommunity.Components" Version="6.9.0" />
-    <PackageReference Include="WinUICommunity.Core" Version="6.9.0" />
     <Manifest Include="$(ApplicationManifest)" />
-    <PackageReference Include="WinUICommunity.LandingPages" Version="6.9.0" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
   <!--
@@ -145,21 +143,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\fusion_pad_win.Elevator\fusion_pad_win.Elevator.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Update="Assets\logo-44.targetsize-256.png">
-      <Pack>True</Pack>
-      <PackagePath>\</PackagePath>
-    </None>
-    <None Update="README.md">
-      <Pack>True</Pack>
-      <PackagePath>\</PackagePath>
-    </None>
-  </ItemGroup>
-  <ItemGroup>
-    <Resource Remove="settings\SettingsWindow.xaml" />
-    <Resource Remove="src\settings\ThreeFingerDragSettings.xaml" />
-    <Resource Remove="theme\Generic.xaml" />
   </ItemGroup>
   <!--
       Defining the "HasPackageAndPublishMenuAddedByProject" property here allows the Solution

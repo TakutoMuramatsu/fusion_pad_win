@@ -76,7 +76,7 @@
         <Setter Property="Padding" Value="14,12" />
     </Style>
 
-    <!-- WinUI and WinUICommunity resource overrides. -->
+    <!-- WinUI resource overrides. -->
     <SolidColorBrush x:Key="SolidBackgroundFillColorBaseBrush" Color="#F3F8FC" />
     <SolidColorBrush x:Key="LayerFillColorDefaultBrush" Color="#F7FAFD" />
     <SolidColorBrush x:Key="LayerOnAcrylicFillColorDefaultBrush" Color="#F7FAFD" />

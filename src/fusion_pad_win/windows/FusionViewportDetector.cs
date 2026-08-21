@@ -9,7 +9,9 @@ namespace FusionPadWin.windows;
 /// Classifies the Fusion UI below the cursor without querying the Fusion process
 /// on every touchpad frame. Fusion's 3D QTCanvas is hosted by a large nested Qt
 /// child HWND, while Browser/palette surfaces are Qt tool windows and the Data
-/// panel's windowless web view resolves to the main HWND.
+/// panel's windowless web view resolves to the main HWND. Modeling commands can
+/// make an auxiliary Qt tool window the foreground HWND, so the cursor target's
+/// own root window is used as the geometry/classification container.
 /// </summary>
 public static class FusionViewportDetector {
     private const uint GA_ROOT = 2;
@@ -34,13 +36,6 @@ public static class FusionViewportDetector {
             return false;
         }
 
-        // Fusion's Data panel is a windowless web view. WindowFromPoint resolves
-        // it to the main Fusion HWND rather than to the nested 3D canvas.
-        if(targetWindow == fusionWindow){
-            GestureDebugLogger.Log("Gesture target: native pass-through; Fusion main/Data panel");
-            return false;
-        }
-
         string className = GetWindowClassName(targetWindow);
         if(className.Contains("QWindowTool", StringComparison.OrdinalIgnoreCase)){
             GestureDebugLogger.Log(
@@ -49,13 +44,52 @@ public static class FusionViewportDetector {
         }
 
         IntPtr rootWindow = GetAncestor(targetWindow, GA_ROOT);
-        if(rootWindow != fusionWindow){
+        if(rootWindow == IntPtr.Zero){
+            return PreserveNavigationFallback("cursor target root unavailable");
+        }
+
+        GetWindowThreadProcessId(rootWindow, out uint rootProcessId);
+        if(rootProcessId != fusionProcessId){
             GestureDebugLogger.Log(
-                $"Gesture target: native pass-through; cursor HWND root 0x{rootWindow.ToInt64():X}");
+                $"Gesture target: native pass-through; cursor root belongs to PID {rootProcessId}");
             return false;
         }
 
-        if(!GetWindowRect(fusionWindow, out Rect fusionRect) ||
+        string rootClassName = GetWindowClassName(rootWindow);
+        if(IsNativeDialogOrShellSurface(className, rootClassName)){
+            GestureDebugLogger.Log(
+                $"Gesture target: native pass-through; dialog/shell surface {className}, root={rootClassName}");
+            return false;
+        }
+
+        if(rootClassName.Contains("QWindowTool", StringComparison.OrdinalIgnoreCase)){
+            GestureDebugLogger.Log(
+                $"Gesture target: native pass-through; Qt tool root {rootClassName}");
+            return false;
+        }
+
+        // Fusion's Data panel is a windowless web view. WindowFromPoint resolves
+        // it to the main Fusion HWND rather than to the nested 3D canvas. Compare
+        // with the cursor target's root instead of the foreground window because
+        // an active modeling command may put a separate QWindowTool in front.
+        if(targetWindow == rootWindow){
+            GestureDebugLogger.Log("Gesture target: native pass-through; Fusion main/Data panel");
+            return false;
+        }
+
+        if(rootWindow != fusionWindow &&
+           !rootClassName.Contains("QWindowIcon", StringComparison.OrdinalIgnoreCase)){
+            GestureDebugLogger.Log(
+                $"Gesture target: native pass-through; auxiliary Fusion root {rootClassName}");
+            return false;
+        }
+
+        if(rootWindow != fusionWindow){
+            GestureDebugLogger.Log(
+                $"Fusion command window foreground; classifying cursor root 0x{rootWindow.ToInt64():X}");
+        }
+
+        if(!GetWindowRect(rootWindow, out Rect fusionRect) ||
            !GetWindowRect(targetWindow, out Rect targetRect)){
             return PreserveNavigationFallback("window bounds unavailable");
         }
@@ -94,6 +128,20 @@ public static class FusionViewportDetector {
         // instead of silently disabling fusion_pad_win everywhere.
         GestureDebugLogger.Log($"Gesture target unknown; using 3D navigation fallback: {reason}");
         return true;
+    }
+
+    private static bool IsNativeDialogOrShellSurface(string className, string rootClassName){
+        // Windows common Open/Save dialogs use a #32770 top-level dialog and
+        // DirectUI/Shell child windows for the Explorer-like file list. Depending
+        // on the Windows/Fusion version, WindowFromPoint can resolve either level.
+        // Explorer windows normally belong to explorer.exe and are rejected by PID
+        // first, but retain their root classes here for hosted/in-process variants.
+        return rootClassName.Equals("#32770", StringComparison.OrdinalIgnoreCase) ||
+               rootClassName.Equals("CabinetWClass", StringComparison.OrdinalIgnoreCase) ||
+               rootClassName.Equals("ExploreWClass", StringComparison.OrdinalIgnoreCase) ||
+               className.Equals("DirectUIHWND", StringComparison.OrdinalIgnoreCase) ||
+               className.Equals("SHELLDLL_DefView", StringComparison.OrdinalIgnoreCase) ||
+               className.Equals("SysListView32", StringComparison.OrdinalIgnoreCase);
     }
 
     private static string GetWindowClassName(IntPtr window){

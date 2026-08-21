@@ -1,7 +1,5 @@
 using System;
 using System.Runtime.InteropServices;
-using FusionPadWin.settings;
-
 namespace FusionPadWin.utils;
 
 public class MouseOperations {
@@ -14,10 +12,6 @@ public class MouseOperations {
     private const int MaxCursorVisibilityAdjustments = 32;
     private const int TargetHiddenCursorCount = -8;
     private const uint CURSOR_SHOWING = 0x00000001;
-    public const int MOUSEEVENTF_LEFTDOWN = 0x0002;
-    public const int MOUSEEVENTF_LEFTUP = 0x0004;
-    public const int MOUSEEVENTF_RIGHTDOWN = 0x0008;
-    public const int MOUSEEVENTF_RIGHTUP = 0x0010;
     public const int MOUSEEVENTF_MIDDLEDOWN = 0x0020;
     public const int MOUSEEVENTF_MIDDLEUP = 0x0040;
     public const int MOUSEEVENTF_WHEEL = 0x0800;
@@ -112,16 +106,6 @@ public class MouseOperations {
         _decimalY = 0;
     }
 
-    public static void SetCursorPosition(float x, float y){
-        var intX = (int) (x + _decimalX);
-        var intY = (int) (y + _decimalY);
-        _decimalX = x + _decimalX - intX;
-        _decimalY = y + _decimalY - intY;
-        var point = GetCursorPosition();
-
-        MoveMouse(intX - point.x, intY - point.y);
-    }
-
     [DllImport("user32.dll", SetLastError = true)]
     private static extern uint SendInput(uint nInputs, ref Input pInputs, int cbSize);
 
@@ -176,35 +160,6 @@ public class MouseOperations {
         int error = Marshal.GetLastWin32Error();
         Logger.LogCritical($"SendInput failed to {operation}. Win32 error: {error}.");
     }
-
-    public static void ThreeFingersDragMouseDown(){
-        switch (App.SettingsData.ThreeFingerDragButton){
-            case SettingsData.ThreeFingerDragButtonType.LEFT:
-                MouseClick(MOUSEEVENTF_LEFTDOWN);
-                break;
-            case SettingsData.ThreeFingerDragButtonType.RIGHT:
-                MouseClick(MOUSEEVENTF_RIGHTDOWN);
-                break;
-            case SettingsData.ThreeFingerDragButtonType.MIDDLE:
-                MouseClick(MOUSEEVENTF_MIDDLEDOWN);
-                break;
-        }
-    }
-
-    public static void ThreeFingersDragMouseUp(){
-        switch (App.SettingsData.ThreeFingerDragButton){
-            case SettingsData.ThreeFingerDragButtonType.LEFT:
-                MouseClick(MOUSEEVENTF_LEFTUP);
-                break;
-            case SettingsData.ThreeFingerDragButtonType.RIGHT:
-                MouseClick(MOUSEEVENTF_RIGHTUP);
-                break;
-            case SettingsData.ThreeFingerDragButtonType.MIDDLE:
-                MouseClick(MOUSEEVENTF_MIDDLEUP);
-                break;
-        }
-    }
-
 
     [StructLayout(LayoutKind.Sequential)]
     private struct Input {
